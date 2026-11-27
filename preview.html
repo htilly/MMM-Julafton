@@ -1,0 +1,63 @@
+<!doctype html>
+<!-- Design harness. Renders every state of the row at the mirror's real width
+     and typography, without touching config.js. Open it, or screenshot it:
+
+       chromium --headless --disable-gpu --hide-scrollbars \
+         --window-size=1080,1750 --screenshot=/tmp/julafton.png \
+         modules/MMM-Julafton/preview.html
+
+     It is not loaded by MagicMirror and has no effect on the mirror. -->
+<html lang="sv">
+<head>
+	<meta charset="utf-8">
+	<title>MMM-Julafton — states</title>
+	<link rel="stylesheet" href="../../css/roboto.css">
+	<link rel="stylesheet" href="../../css/main.css">
+	<link rel="stylesheet" href="MMM-Julafton.css">
+	<style>
+		html, body { height: auto; position: static; overflow: visible; }
+		body { margin: 0 60px; width: 960px; }
+		.case { padding: 14px 0 26px; }
+		.case-label { font-size: 12px; color: #4a4a4a; letter-spacing: 0.06em; }
+	</style>
+</head>
+<body>
+	<script src="julafton-core.js"></script>
+	<script>
+		let definition = null;
+		const Module = { register: (name, def) => { definition = def; } };
+	</script>
+	<script src="MMM-Julafton.js"></script>
+	<script>
+		const cases = [
+			["2026-11-27", "today — the reference day, nothing lit yet"],
+			["2026-11-29", "first advent"],
+			["2026-12-13", "third advent"],
+			["2026-12-21", "the day after fourth advent — all four, burnt down"],
+			["2026-12-23", "the day before"],
+			["2026-12-24", "julafton"],
+			["2023-12-24", "julafton that is also fourth advent"],
+			["2026-12-28", "between julafton and new year"],
+			["2027-06-15", "June"]
+		];
+
+		cases.forEach(([date, label], i) => {
+			const instance = Object.create(definition);
+			instance.config = Object.assign({}, definition.defaults, { debugDate: date });
+			instance.identifier = `module_${i}_MMM-Julafton`;
+			instance.file = (f) => f;
+
+			const wrap = document.createElement("div");
+			wrap.className = "case";
+			const caption = document.createElement("div");
+			caption.className = "case-label";
+			caption.textContent = `${date} — ${label}`;
+			const mod = document.createElement("div");
+			mod.className = "module MMM-Julafton";
+			mod.appendChild(instance.getDom());
+			wrap.append(caption, mod);
+			document.body.appendChild(wrap);
+		});
+	</script>
+</body>
+</html>

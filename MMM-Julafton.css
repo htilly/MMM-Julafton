@@ -1,0 +1,200 @@
+/* MMM-Julafton
+ *
+ * One wide row, meant for a full-width region on a portrait mirror behind
+ * glass: candles, count, star. Glass eats fine detail and low contrast, so
+ * there are no hairlines, no borders and nothing that depends on hue alone —
+ * everything that matters is carried by size, brightness or shape.
+ *
+ * Two golds: a deep brass for the things that are always there (the holder,
+ * the star) and a bright one for what is alight (the flames, the lit wax, the
+ * count). Unlit wax is deliberately grey rather than a dark gold, so "lit"
+ * and "not lit" differ in more than brightness.
+ */
+
+/* Declared on the row's own root, not on the module wrapper: the scale is set
+ * there as an inline style, and a custom property is resolved on the element
+ * that declares it. */
+.julafton {
+	--jul-gold: #e8a33d;
+	--jul-gold-bright: #ffd27f;
+	--jul-flame: #fff3d4;
+	--jul-wax: #5f5c55;
+	--jul-dim: rgb(255 210 127 / 58%);
+
+	/* The height of the candles, and the measure everything else is cut to.
+	 * Scaling with the viewport keeps the row the same shape on a mirror of
+	 * any width; the ceiling stops it growing absurd on a very wide one.
+	 * --jul-scale is set from the scale option and shrinks the row as a
+	 * whole, so a crowded mirror gets the same design, smaller. */
+	--jul-scale: 1;
+	--jul-unit: calc(clamp(5rem, 14vw, 9.4rem) * var(--jul-scale));
+}
+
+/* Candles at one end, star at the other, the count centred between them.
+ * The two ends are given the same width — the star is smaller than the
+ * candles and floats in the middle of its share — so the count sits on the
+ * middle of the row and stays there when the candles are not drawn. */
+.julafton-row {
+	display: flex;
+	align-items: center;
+	gap: calc(clamp(1.2rem, 3vw, 2.4rem) * var(--jul-scale));
+	width: 100%;
+}
+
+.julafton-text {
+	flex: 1 1 auto;
+	min-width: 0;
+	text-align: center;
+}
+
+.julafton-count {
+	font-size: calc(clamp(1.6rem, 4.6vw, 3rem) * var(--jul-scale));
+	font-weight: 300;
+	line-height: 1.08;
+	letter-spacing: -0.01em;
+	color: var(--jul-gold-bright);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.julafton-advent {
+	margin-top: 0.3em;
+	font-size: calc(clamp(0.8rem, 2.2vw, 1.45rem) * var(--jul-scale));
+	font-weight: 300;
+	line-height: 1.2;
+	color: var(--jul-dim);
+	white-space: nowrap;
+}
+
+/* --- candles ----------------------------------------------------------- */
+
+.julafton-candles {
+	/* 196 × 160 is the candles' viewBox; the box keeps that width even when
+	 * there are no candles to draw, so the count does not drift sideways. */
+	flex: 0 0 calc(var(--jul-unit) * 1.225);
+	height: var(--jul-unit);
+}
+
+.julafton-candles svg {
+	height: 100%;
+	width: auto;
+	display: block;
+	overflow: visible;
+}
+
+.julafton-holder {
+	fill: var(--jul-gold);
+}
+
+.julafton-wax {
+	fill: var(--jul-wax);
+}
+
+.julafton-wax--lit {
+	fill: var(--jul-gold-bright);
+}
+
+/* Only on the dark candles — on a lit one the flame is sitting on it. */
+.julafton-wick {
+	fill: var(--jul-gold);
+}
+
+.julafton-core {
+	fill: var(--jul-flame);
+}
+
+/* The flame sits still unless asked to move; see the animate option. */
+.julafton-flame {
+	transform-box: view-box;
+}
+
+.julafton--animate .julafton-flame {
+	animation: julafton-flicker 3.4s ease-in-out infinite;
+}
+
+/* Small and slow. A candle on a mirror that guttered convincingly would be
+ * the most distracting thing in the room. */
+@keyframes julafton-flicker {
+	0%,
+	100% {
+		opacity: 1;
+		transform: scale(1);
+	}
+
+	42% {
+		opacity: 0.84;
+		transform: scale(1.06);
+	}
+
+	72% {
+		opacity: 0.96;
+		transform: scale(0.98);
+	}
+}
+
+/* --- star -------------------------------------------------------------- */
+
+.julafton-star {
+	flex: 0 0 calc(var(--jul-unit) * 1.225);
+	display: flex;
+	justify-content: center;
+}
+
+/* Smaller than its share of the row on purpose: the star is the ornament,
+ * the candles and the count are the message. */
+.julafton-star svg {
+	width: 55%;
+	height: auto;
+	display: block;
+	overflow: visible;
+}
+
+.julafton-star-shape {
+	fill: var(--jul-gold);
+	filter: drop-shadow(0 0 0.25rem rgb(232 163 61 / 35%));
+}
+
+/* --- the quiet months --------------------------------------------------
+ * January to late October. One dim line and a small star: the module holds
+ * its place without asking for attention, and grows into the full row by
+ * itself when julafton comes within wakeUpDays.
+ */
+
+.julafton--quiet .julafton-row {
+	justify-content: center;
+	gap: 0.7rem;
+	opacity: 0.55;
+}
+
+.julafton--quiet .julafton-candles {
+	display: none;
+}
+
+.julafton--quiet .julafton-text {
+	flex: 0 0 auto;
+}
+
+.julafton--quiet .julafton-count {
+	font-size: 1.1rem;
+	color: inherit;
+}
+
+.julafton--quiet .julafton-star {
+	flex: 0 0 auto;
+	order: -1;
+	width: 2.2rem;
+}
+
+.julafton--quiet .julafton-star svg {
+	width: 100%;
+}
+
+.julafton--quiet .julafton-star-shape {
+	filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.julafton--animate .julafton-flame {
+		animation: none;
+	}
+}
