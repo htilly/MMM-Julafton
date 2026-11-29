@@ -5,8 +5,9 @@
  *     what the row says and how the candles stand.
  *   - Tests require it directly.
  *
- * There is no node_helper and no network: julafton is 24 December and the
- * advents follow from the calendar, so everything here is arithmetic.
+ * There is no node_helper and no network: julafton is 24 December, the
+ * advents follow from the calendar and midsommarafton is the Friday between
+ * 19 and 25 June, so everything here is arithmetic.
  *
  * All dates are plain calendar dates ("YYYY-MM-DD"). Arithmetic is done in
  * UTC on those dates, so daylight-saving changes can never shift a day.
@@ -131,6 +132,82 @@
 		});
 	}
 
+	/* ------------------------------------------------------------ midsommar */
+
+	/** Midsommarafton: the Friday that falls on 19–25 June. */
+	function midsommaraftonOf(y) {
+		const first = `${y}-06-19`;
+		return addDays(first, (5 - weekday(first) + 7) % 7);
+	}
+
+	function clamp01(n) {
+		return Math.max(0, Math.min(1, n));
+	}
+
+	/**
+	 * How far the midsommarstång has been dressed with `days` to go.
+	 *
+	 * The pole does for midsommar what the candles do for advent: it says
+	 * where you are without the words. It stands bare when the countdown
+	 * wakes, and is dressed in the order it is done on the green:
+	 *
+	 *   leaves    0..1  birch leaves wound up the pole from the foot — the
+	 *                   first half of the wait
+	 *   crossbar  0..1  then out along the crossbar from the middle
+	 *   wreaths   0..2  then the two rings, hung one at a time
+	 *   flowers   0..1  and flowers last, over the final days
+	 *   ribbons         only on the day itself
+	 *
+	 * `dressed` is the whole of it, 0 (bare) to 1 (the eve).
+	 */
+	function poleModel(days, wakeUpDays) {
+		const span = Math.max(1, wakeUpDays);
+		const dressed = clamp01(1 - Math.max(0, days) / span);
+		return {
+			dressed,
+			leaves: clamp01(dressed / 0.5),
+			crossbar: clamp01((dressed - 0.5) / 0.2),
+			wreaths: dressed >= 0.85 ? 2 : dressed >= 0.75 ? 1 : 0,
+			flowers: clamp01((dressed - 0.85) / 0.15),
+			ribbons: days <= 0
+		};
+	}
+
+	const MONTHS = ["januari", "februari", "mars", "april", "maj", "juni", "juli", "augusti", "september", "oktober", "november", "december"];
+
+	/** The small line under the midsommar count: when the eve is. */
+	function midsommarLine(today, eve) {
+		const days = diffDays(today, eve);
+		if (days === 1) return "Midsommarafton är i morgon";
+		if (days <= 6) return "Midsommarafton är på fredag";
+		return `Midsommarafton är fredag ${Number(eve.slice(8, 10))} ${MONTHS[Number(eve.slice(5, 7)) - 1]}`;
+	}
+
+	/**
+	 * The midsommar view for `today`, or null when midsommar is not near.
+	 * It covers the countdown, the eve and midsommardagen; the day after, the
+	 * row goes back to counting to julafton.
+	 */
+	function midsommarView(today, opts) {
+		const eve = midsommaraftonOf(year(today));
+		const days = diffDays(today, eve);
+		if (days > opts.midsommarWakeUpDays || days < -1) return null;
+
+		const base = { season: "midsommar", target: eve, candles: [], showCandles: false, pole: poleModel(days, opts.midsommarWakeUpDays) };
+		if (days === 0) {
+			return Object.assign(base, { state: "midsommar", days: 0, line: "Idag är det midsommarafton!", adventLine: "Glad midsommar!" });
+		}
+		if (days === -1) {
+			return Object.assign(base, { state: "midsommar", days: 0, line: "Glad midsommar!", adventLine: "Idag är det midsommardagen" });
+		}
+		return Object.assign(base, {
+			state: "midsommar-countdown",
+			days,
+			line: `${days} ${days === 1 ? "dag" : "dagar"} till midsommar`,
+			adventLine: midsommarLine(today, eve)
+		});
+	}
+
 	/* ----------------------------------------------------------------- view */
 
 	const VIEW_DEFAULTS = {
@@ -138,7 +215,12 @@
 		// the full row, counted inclusively. 60 days puts it at the end of
 		// October: close enough that a countdown is news, late enough that it
 		// isn't shouting at you in September.
-		wakeUpDays: 60
+		wakeUpDays: 60,
+		// Midsommar is a second, smaller season in the same row: a
+		// midsommarstång that is dressed as the eve comes closer. It wakes a
+		// month out, so it has June and the end of May and no more.
+		midsommar: true,
+		midsommarWakeUpDays: 30
 	};
 
 	const WEEKDAYS = ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"];
@@ -146,7 +228,10 @@
 	/**
 	 * Decide what the row shows on `today` ("YYYY-MM-DD", Stockholm).
 	 *
-	 * Returns { state, days, target, line, adventLine, candles, showCandles }:
+	 * Returns { season, state, days, target, line, adventLine, candles,
+	 * showCandles, pole }. `season` is "jul" or "midsommar", `adventLine` is
+	 * the small line under the count whatever the season, and `pole` is the
+	 * midsommarstång (see poleModel), null outside midsommar. The states:
 	 *   "countdown"  julafton is ahead and near. The full row: candles, the
 	 *                count, the advent line, the star.
 	 *   "julafton"   it is the day itself. No number — "Idag är det julafton!"
@@ -157,9 +242,17 @@
 	 *                line and a small star. The module keeps its place on the
 	 *                mirror without taking any attention, and grows into the
 	 *                full row by itself at wakeUpDays.
+	 *   "midsommar-countdown"  midsommarafton is within midsommarWakeUpDays.
+	 *                The pole, "12 dagar till midsommar", and when the eve is.
+	 *   "midsommar"  midsommarafton and midsommardagen. No number.
 	 */
 	function computeView(today, options) {
 		const opts = Object.assign({}, VIEW_DEFAULTS, options || {});
+		const summer = opts.midsommar ? midsommarView(today, opts) : null;
+		return summer || Object.assign({ season: "jul", pole: null }, julView(today, opts));
+	}
+
+	function julView(today, opts) {
 		const thisYear = year(today);
 		const eve = julaftonOf(thisYear);
 
@@ -248,6 +341,9 @@
 		todayIn,
 		julaftonOf,
 		adventsOf,
+		midsommaraftonOf,
+		poleModel,
+		midsommarLine,
 		ordinal,
 		candleHeight,
 		candleModel,

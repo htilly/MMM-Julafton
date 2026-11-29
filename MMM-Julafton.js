@@ -26,6 +26,11 @@ Module.register("MMM-Julafton", {
 		// What the long stretch of the year looks like: "small" keeps a dim
 		// one-line countdown, "hidden" gives the space back to the mirror.
 		quietMode: "small",
+		// Midsommar: from midsommarWakeUpDays before midsommarafton the row
+		// counts down to it instead, with a midsommarstång that is dressed
+		// as the eve comes closer, and a sun where the star is.
+		midsommar: true,
+		midsommarWakeUpDays: 30,
 		// Shrinks the whole row — candles, type and star together — for a
 		// mirror with no full-height band to spare. 1 is the design size.
 		scale: 1,
@@ -82,8 +87,13 @@ Module.register("MMM-Julafton", {
 	},
 
 	getDom() {
-		const view = JulaftonCore.computeView(this.today(), { wakeUpDays: this.config.wakeUpDays });
-		const root = this.el("div", `julafton julafton--${view.state}`);
+		const view = JulaftonCore.computeView(this.today(), {
+			wakeUpDays: this.config.wakeUpDays,
+			midsommar: this.config.midsommar,
+			midsommarWakeUpDays: this.config.midsommarWakeUpDays
+		});
+		const summer = view.season === "midsommar";
+		const root = this.el("div", `julafton julafton--${view.state}${summer ? " julafton--summer" : ""}`);
 
 		if (view.state === "quiet" && this.config.quietMode === "hidden") return root;
 		if (this.config.animate) root.classList.add("julafton--animate");
@@ -95,8 +105,9 @@ Module.register("MMM-Julafton", {
 
 		// The candle box is always in the row, empty when there is nothing to
 		// light, so the count keeps the middle of the row all year.
+		// At midsommar the pole stands where the candles do.
 		const candles = this.config.showCandles && view.showCandles ? view.candles : [];
-		if (this.config.showCandles) row.appendChild(this.renderCandles(candles));
+		if (this.config.showCandles) row.appendChild(summer ? this.renderPole(view.pole) : this.renderCandles(candles));
 
 		const text = this.el("div", "julafton-text");
 		text.appendChild(this.el("div", "julafton-count", view.line));
@@ -105,7 +116,7 @@ Module.register("MMM-Julafton", {
 		}
 		row.appendChild(text);
 
-		if (this.config.showStar) row.appendChild(this.renderStar());
+		if (this.config.showStar) row.appendChild(summer ? this.renderSun() : this.renderStar());
 
 		root.appendChild(row);
 		return root;
@@ -351,6 +362,135 @@ Module.register("MMM-Julafton", {
 			fill: "forwards"
 		});
 		fade.onfinish = () => g.remove();
+	},
+
+	/* ------------------------------------------------------------ the pole
+	 * The midsommarstång, drawn in the candles' box. It does the candles'
+	 * job: bare when the countdown wakes, then dressed layer by layer —
+	 * leaves up the pole, leaves along the crossbar, the two rings, flowers,
+	 * and ribbons on the day — so how close midsommar is can be read off it.
+	 * What is on the pole on a given day is decided by poleModel in the
+	 * core; this only draws it.
+	 */
+
+	renderPole(pole) {
+		const X = 98; // the pole
+		const FOOT = 148;
+		const TOP = 10;
+		const BAR = 46; // the crossbar's height
+		const HALF = 46; // and how far it reaches each side
+		const RING = 68; // the centre of a ring
+		const f = (n) => n.toFixed(1);
+		const leaf = (x, y, angle, big) =>
+			`<ellipse class="julafton-leaf${big ? " julafton-leaf--light" : ""}" cx="${f(x)}" cy="${f(y)}" rx="6.2" ry="3" transform="rotate(${f(angle)} ${f(x)} ${f(y)})"/>`;
+		const flower = (x, y, k) =>
+			`<circle class="julafton-flower julafton-flower--${k % 4}" cx="${f(x)}" cy="${f(y)}" r="3.4"/>` +
+			`<circle class="julafton-flower-eye" cx="${f(x)}" cy="${f(y)}" r="1.3"/>`;
+
+		this.stopDrips();
+		this.candleBox = null;
+		const box = this.el("div", "julafton-candles julafton-pole");
+		const parts = [];
+
+		parts.push(`<rect class="julafton-grass" x="48" y="${FOOT}" width="100" height="8" rx="4"/>`);
+		parts.push(`<rect class="julafton-wood" x="${X - 2.5}" y="${TOP}" width="5" height="${FOOT - TOP}" rx="2.5"/>`);
+		parts.push(`<rect class="julafton-wood" x="${X - HALF}" y="${BAR - 2}" width="${HALF * 2}" height="4" rx="2"/>`);
+
+		// Leaves wound up the pole, from the foot.
+		const UP = 26;
+		const up = Math.round(pole.leaves * UP);
+		for (let i = 0; i < up; i++) {
+			const y = FOOT - 5 - (i * (FOOT - TOP - 8)) / (UP - 1);
+			const side = i % 2 === 0 ? 1 : -1;
+			parts.push(leaf(X + side * 3.4, y, side * -38, i % 3 === 0));
+		}
+
+		// Then out along the crossbar, from the middle.
+		const OUT = 9;
+		const out = Math.round(pole.crossbar * OUT);
+		for (let i = 0; i < out; i++) {
+			const dx = 7 + (i * (HALF - 9)) / (OUT - 1);
+			const tip = i % 2 === 0 ? -1 : 1;
+			parts.push(leaf(X + dx, BAR + tip * 1.6, tip * 28, i % 3 === 1));
+			parts.push(leaf(X - dx, BAR + tip * 1.6, tip * -28, i % 3 === 1));
+		}
+
+		// The rings, hung from the ends of the crossbar: left first.
+		const ringFlowers = Math.round(pole.flowers * 3);
+		[-1, 1].slice(0, pole.wreaths).forEach((side, n) => {
+			const cx = X + side * (HALF - 8);
+			const ring = [];
+			ring.push(`<rect class="julafton-wood" x="${f(cx - 0.8)}" y="${BAR}" width="1.6" height="${RING - 12 - BAR}"/>`);
+			ring.push(`<circle class="julafton-ring" cx="${f(cx)}" cy="${RING}" r="11"/>`);
+			for (let i = 0; i < 10; i++) {
+				const a = (Math.PI * 2 * i) / 10;
+				ring.push(leaf(cx + 11 * Math.cos(a), RING + 11 * Math.sin(a), (a * 180) / Math.PI + 70, i % 2 === 0));
+			}
+			for (let i = 0; i < ringFlowers; i++) {
+				const a = Math.PI * (0.5 + (i - 1) * 0.42);
+				ring.push(flower(cx + 11 * Math.cos(a), RING + 11 * Math.sin(a), i + n));
+			}
+			if (pole.ribbons) {
+				ring.push(`<path class="julafton-ribbon julafton-ribbon--blue" d="M${f(cx - 2)} ${RING + 11}q-4 9 -1 17"/>`);
+				ring.push(`<path class="julafton-ribbon julafton-ribbon--yellow" d="M${f(cx + 2)} ${RING + 11}q4 9 1 17"/>`);
+			}
+			// Each ring swings from the point it hangs by, on its own clock.
+			parts.push(
+				`<g class="julafton-swing" style="animation-delay:${(n * -2.3).toFixed(1)}s;transform-origin:${f(cx)}px ${BAR}px">${ring.join("")}</g>`
+			);
+		});
+
+		// Flowers last: up the pole, along the bar, and a posy at the top.
+		const spots = [
+			[X, TOP + 2],
+			[X - 30, BAR],
+			[X + 30, BAR],
+			[X, BAR],
+			[X + 2, 84],
+			[X - 2, 112],
+			[X - 16, BAR - 1],
+			[X + 16, BAR + 1],
+			[X + 2, 134],
+			[X - 2, 62],
+			[X - 5, TOP + 6],
+			[X + 5, TOP + 6]
+		];
+		spots.slice(0, Math.round(pole.flowers * spots.length)).forEach(([x, y], k) => parts.push(flower(x, y, k)));
+
+		box.innerHTML = `<svg viewBox="0 0 196 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${parts.join("")}</svg>`;
+		return box;
+	},
+
+	/* ------------------------------------------------------------- the sun
+	 * Midsommar's ornament, where the julstjärna is in December: the sun that
+	 * hardly sets. Fixed, like the star — the pole does the talking.
+	 */
+
+	renderSun() {
+		const C = 80;
+		const rays = [];
+		for (let i = 0; i < 12; i++) {
+			const a = (Math.PI * 2 * i) / 12;
+			const r1 = 44;
+			const r2 = i % 2 === 0 ? 70 : 60;
+			rays.push(
+				`<line class="julafton-sun-ray" x1="${(C + r1 * Math.cos(a)).toFixed(1)}" y1="${(C + r1 * Math.sin(a)).toFixed(1)}" x2="${(C + r2 * Math.cos(a)).toFixed(1)}" y2="${(C + r2 * Math.sin(a)).toFixed(1)}"/>`
+			);
+		}
+		const glow = `julafton-sunglow-${this.identifier}`;
+
+		const box = this.el("div", "julafton-star julafton-sun");
+		box.innerHTML =
+			`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
+			`<defs><radialGradient id="${glow}">` +
+			`<stop offset="0%" stop-color="var(--jul-sun)" stop-opacity="0.55"/>` +
+			`<stop offset="100%" stop-color="var(--jul-sun)" stop-opacity="0"/>` +
+			`</radialGradient></defs>` +
+			`<circle cx="${C}" cy="${C}" r="78" fill="url(#${glow})"/>` +
+			`<g class="julafton-sun-rays">${rays.join("")}</g>` +
+			`<circle class="julafton-sun-disc" cx="${C}" cy="${C}" r="34"/>` +
+			`</svg>`;
+		return box;
 	},
 
 	/* ------------------------------------------------------------ the star

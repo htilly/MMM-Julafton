@@ -169,6 +169,128 @@
 	filter: drop-shadow(0 0 0.25rem rgb(232 163 61 / 35%));
 }
 
+/* --- midsommar ----------------------------------------------------------
+ * The same row in June: a midsommarstång where the candles stand and a sun
+ * where the star hangs. Summer gets its own colours — leaf greens, a pale
+ * green-white for the type — so it never reads as jul in June. As with the
+ * candles, nothing depends on hue alone: a bare pole is a dull wood grey,
+ * and each layer of dressing adds shape and brightness as well as colour.
+ */
+
+.julafton--summer {
+	--jul-gold-bright: #eaf6c4;
+	--jul-dim: rgb(234 246 196 / 62%);
+	--jul-leaf: #58a83e;
+	--jul-leaf-light: #8fd45e;
+	--jul-wood: #8a8172;
+	--jul-sun: #ffd24a;
+}
+
+.julafton-grass {
+	fill: var(--jul-leaf);
+}
+
+.julafton-wood {
+	fill: var(--jul-wood);
+}
+
+.julafton-leaf {
+	fill: var(--jul-leaf);
+}
+
+.julafton-leaf--light {
+	fill: var(--jul-leaf-light);
+}
+
+.julafton-ring {
+	fill: none;
+	stroke: var(--jul-leaf);
+	stroke-width: 4;
+}
+
+.julafton-flower--0 {
+	fill: #fff;
+}
+
+.julafton-flower--1 {
+	fill: #7fa8ff;
+}
+
+.julafton-flower--2 {
+	fill: #ff8f9c;
+}
+
+.julafton-flower--3 {
+	fill: #ffe066;
+}
+
+.julafton-flower-eye {
+	fill: #f2b01e;
+}
+
+.julafton-flower--3 + .julafton-flower-eye {
+	fill: #fff;
+}
+
+.julafton-ribbon {
+	fill: none;
+	stroke-width: 2.4;
+	stroke-linecap: round;
+}
+
+.julafton-ribbon--blue {
+	stroke: #5b8dff;
+}
+
+.julafton-ribbon--yellow {
+	stroke: #ffd84a;
+}
+
+/* The rings hang, so they swing a little. Slow and small, like the flames. */
+.julafton-swing {
+	transform-box: view-box;
+}
+
+.julafton--animate .julafton-swing {
+	animation: julafton-swing 6.5s ease-in-out infinite;
+}
+
+@keyframes julafton-swing {
+	0%,
+	100% {
+		transform: rotate(-3.5deg);
+	}
+
+	50% {
+		transform: rotate(3.5deg);
+	}
+}
+
+.julafton-sun-disc {
+	fill: var(--jul-sun);
+}
+
+.julafton-sun-ray {
+	stroke: var(--jul-sun);
+	stroke-width: 7;
+	stroke-linecap: round;
+}
+
+.julafton-sun-rays {
+	transform-box: view-box;
+	transform-origin: 80px 80px;
+}
+
+.julafton--animate .julafton-sun-rays {
+	animation: julafton-turn 120s linear infinite;
+}
+
+@keyframes julafton-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 /* --- the quiet months --------------------------------------------------
  * January to late October. One dim line and a small star: the module holds
  * its place without asking for attention, and grows into the full row by
@@ -209,7 +331,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.julafton--animate .julafton-flame {
+	.julafton--animate .julafton-flame,
+	.julafton--animate .julafton-swing,
+	.julafton--animate .julafton-sun-rays {
 		animation: none;
 	}
 }
