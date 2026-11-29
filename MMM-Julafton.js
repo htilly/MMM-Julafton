@@ -18,6 +18,8 @@ Module.register("MMM-Julafton", {
 		showAdventLine: true,
 		// Flickering candle glow. Also off when the system asks for reduced motion.
 		animate: true,
+		// Melted wax that now and then runs down a burning candle. Needs animate.
+		drips: true,
 		// At this many days to julafton the full row appears; before that the
 		// module shows one dim line instead. See computeView in julafton-core.js.
 		wakeUpDays: 60,
@@ -54,6 +56,15 @@ Module.register("MMM-Julafton", {
 				this.updateDom(1000);
 			}
 		}, 60 * 1000);
+	},
+
+	// A hidden module should not keep timers running for wax nobody sees.
+	suspend() {
+		this.stopDrips();
+	},
+
+	resume() {
+		if (this.candleBox && this.candleBox.isConnected) this.startDrips(this.candleBox);
 	},
 
 	today() {
@@ -110,8 +121,8 @@ Module.register("MMM-Julafton", {
 	/* --------------------------------------------------------- the candles
 	 * Drawn rather than written: a mirror behind glass loses fine detail and
 	 * emoji, and these have to carry information at a glance. A lit candle is
-	 * a warm halo with a small bright core — on a dark screen a glow reads as
-	 * flame far better than a drawn flame shape does.
+	 * a warm halo around a small bright flame — on a dark screen the glow does
+	 * most of the work — and its top is capped in melted wax; see moltenWax.
 	 */
 
 	renderCandles(candles) {
@@ -123,9 +134,12 @@ Module.register("MMM-Julafton", {
 		const glow = `julafton-glow-${this.identifier}`;
 
 		const box = this.el("div", "julafton-candles");
+		this.stopDrips();
+		this.candleBox = box;
 		if (candles.length === 0) return box;
 
 		const parts = [];
+		const defs = [];
 		parts.push(`<rect class="julafton-holder" x="14" y="${BASE}" width="168" height="10" rx="4"/>`);
 
 		candles.forEach((c, i) => {
@@ -140,12 +154,28 @@ Module.register("MMM-Julafton", {
 				parts.push(`<rect class="julafton-wick" x="${cx - 2}" y="${(top - 9).toFixed(1)}" width="4" height="10" rx="2"/>`);
 				return;
 			}
+			// The melted wax: a cap over the top of the candle with lobes
+			// hanging off it, and a little that has pooled at the foot. The
+			// group is run through a "goo" filter that melts its shapes into
+			// one another, and startDrips adds the running drips to it.
+			const goo = `julafton-goo-${this.identifier}-${i}`;
+			defs.push(
+				`<filter id="${goo}" filterUnits="userSpaceOnUse" x="${cx - W / 2 - 8}" y="${(top - 8).toFixed(1)}" width="${W + 16}" height="${(h + 18).toFixed(1)}" color-interpolation-filters="sRGB">` +
+					`<feGaussianBlur in="SourceGraphic" stdDeviation="1" result="b"/>` +
+					`<feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6.5"/>` +
+					`</filter>`
+			);
+			parts.push(
+				`<g class="julafton-molten" filter="url(#${goo})" data-left="${cx - W / 2}" data-width="${W}" data-top="${top.toFixed(1)}" data-height="${h.toFixed(1)}">` +
+					this.moltenWax(cx - W / 2, W, top, h, BASE, c) +
+					`</g>`
+			);
 			// Each flame drifts on its own clock, so the group never pulses in unison.
 			const delay = (i * 0.73).toFixed(2);
 			parts.push(
 				`<g class="julafton-flame" style="animation-delay:${delay}s;transform-origin:${cx}px ${(top - 12).toFixed(1)}px">` +
 					`<circle class="julafton-halo" cx="${cx}" cy="${(top - 12).toFixed(1)}" r="22" fill="url(#${glow})"/>` +
-					`<ellipse class="julafton-core" cx="${cx}" cy="${(top - 11).toFixed(1)}" rx="5" ry="8"/>` +
+					`<path class="julafton-core" transform="translate(${cx} ${(top - 3).toFixed(1)})" d="M0 0C-7 -1 -7 -9 -2.5 -14C-0.5 -16.5 0.5 -19 0.5 -23C1.5 -19 3.5 -16.5 5 -13C8 -7 6 -1 0 0Z"/>` +
 					`</g>`
 			);
 		});
@@ -156,8 +186,171 @@ Module.register("MMM-Julafton", {
 			`<stop offset="0%" stop-color="var(--jul-flame)" stop-opacity="0.95"/>` +
 			`<stop offset="45%" stop-color="var(--jul-gold)" stop-opacity="0.45"/>` +
 			`<stop offset="100%" stop-color="var(--jul-gold)" stop-opacity="0"/>` +
-			`</radialGradient></defs>${parts.join("")}</svg>`;
+			`</radialGradient>${defs.join("")}</defs>${parts.join("")}</svg>`;
+		if (this.config.animate && this.config.drips) this.startDrips(box);
 		return box;
+	},
+
+	/**
+	 * The wax that has already run: a slightly tilted cap that overhangs the
+	 * candle, slim lobes hanging from it — one down each side, sometimes one
+	 * down the front — and a small pool at the foot. Its shape is drawn from the
+	 * candle's own number and age, so it holds still through the day and has
+	 * run a little differently by the next morning.
+	 */
+	moltenWax(left, width, top, height, base, candle) {
+		let seed = (candle.index * 7919 + candle.daysLit * 104729) >>> 0;
+		const rnd = () => {
+			seed = (seed + 0x6d2b79f5) >>> 0;
+			let t = seed;
+			t = Math.imul(t ^ (t >>> 15), t | 1);
+			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+		const right = left + width;
+		const tilt = rnd() < 0.5 ? 1 : -1;
+		const f = (n) => n.toFixed(1);
+		const out = [];
+
+		out.push(
+			`<path d="M${f(left - 1.2)} ${f(top - 0.8 - tilt * 0.6)}L${f(right + 1.2)} ${f(top - 0.8 + tilt * 0.6)}L${f(right + 1.2)} ${f(top + 4)}L${f(left - 1.2)} ${f(top + 4)}Z"/>`
+		);
+
+		// A lobe is a round-ended bar; the filter does the melting.
+		const longest = Math.max(8, height * 0.55);
+		const lobe = (x, w, len) => {
+			const l = Math.min(len, longest);
+			out.push(`<rect x="${f(x - w / 2)}" y="${f(top + 1)}" width="${f(w)}" height="${f(l)}" rx="${f(w / 2)}"/>`);
+		};
+		lobe(left + 1.2, 4.4, 7 + rnd() * 12);
+		lobe(right - 1.2, 4.4, 7 + rnd() * 12);
+		if (rnd() < 0.6) lobe(left + width * (0.35 + rnd() * 0.3), 4, 6 + rnd() * 14);
+
+		// What made it all the way down.
+		out.push(`<ellipse cx="${f(left + 1 + rnd() * 3)}" cy="${base - 1.2}" rx="${f(3 + rnd() * 2)}" ry="1.9"/>`);
+		out.push(`<ellipse cx="${f(right - 1 - rnd() * 3)}" cy="${base - 1.2}" rx="${f(3 + rnd() * 2)}" ry="1.9"/>`);
+		return out.join("");
+	},
+
+	/* ----------------------------------------------------------- the drips
+	 * Now and then a bead of melted wax gathers at the rim of a burning
+	 * candle, runs down it in fits and starts, sets, and slowly cools back
+	 * into the candle. Where, when, how far and how fast are all random, and
+	 * each candle keeps its own clock — so it is something you catch out of
+	 * the corner of your eye, not a pattern you can watch repeat.
+	 */
+
+	startDrips(box) {
+		this.stopDrips();
+		if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		box.querySelectorAll(".julafton-molten").forEach((layer) => this.scheduleDrip(layer, 1500 + Math.random() * 9000));
+	},
+
+	stopDrips() {
+		(this.dripTimers || []).forEach((t) => clearTimeout(t));
+		this.dripTimers = [];
+	},
+
+	scheduleDrip(layer, delay) {
+		const timer = setTimeout(() => {
+			this.dripTimers = this.dripTimers.filter((t) => t !== timer);
+			// Nothing is drawn while the page is hidden or the row is being
+			// swapped out, and a candle never carries more than three at once.
+			if (layer.isConnected && !document.hidden && layer.querySelectorAll(".julafton-drip").length < 2) this.drip(layer);
+			this.scheduleDrip(layer, 8000 + Math.random() * 20000);
+		}, delay);
+		this.dripTimers.push(timer);
+	},
+
+	drip(layer) {
+		if (typeof layer.animate !== "function") return;
+		const NS = "http://www.w3.org/2000/svg";
+		const R = 2.5; // the bead's radius
+		const left = Number(layer.dataset.left);
+		const width = Number(layer.dataset.width);
+		const top = Number(layer.dataset.top);
+		const height = Number(layer.dataset.height);
+
+		// Anywhere across the candle. Near an edge the bead hangs over the
+		// side, which is where it shows best against the dark.
+		const x = left + 1 + Math.random() * (width - 2);
+		// Most drips set partway down; a few make it to the holder.
+		const reach = 0.25 + 0.75 * Math.pow(Math.random(), 1.4);
+		// The bead gathers inside the cap and the trail ties it back there,
+		// so the filter draws the two as one drip pulling out of the cap.
+		const lead = 3;
+		const y0 = top + 0.5 + lead;
+		const run = Math.max(10, (height - lead - R - 1.5) * reach);
+
+		const g = document.createElementNS(NS, "g");
+		g.setAttribute("class", "julafton-drip");
+
+		const trail = document.createElementNS(NS, "rect");
+		trail.setAttribute("class", "julafton-drip-trail");
+		trail.setAttribute("x", (x - 1.6).toFixed(2));
+		trail.setAttribute("y", (top + 0.5).toFixed(2));
+		trail.setAttribute("width", "3.2");
+		trail.setAttribute("height", (lead + run).toFixed(2));
+
+		// A fat round bead leading a thinner trail.
+		const bead = document.createElementNS(NS, "circle");
+		bead.setAttribute("class", "julafton-drip-bead");
+		bead.setAttribute("r", String(R));
+		g.append(trail, bead);
+		layer.appendChild(g);
+
+		// The path down: the bead swells at the rim, then runs in two to four
+		// stretches with a hesitation between them, slowing as it cools.
+		const steps = [
+			{ at: 0, p: 0, size: 0.5 },
+			{ at: 0.14, p: 0, size: 1 }
+		];
+		const stretches = 2 + Math.floor(Math.random() * 3);
+		let at = 0.14;
+		let p = 0;
+		for (let i = 1; i <= stretches; i++) {
+			const last = i === stretches;
+			const span = (1 - at) / (stretches - i + 1);
+			at = last ? 1 : at + span * (0.75 + Math.random() * 0.35);
+			p = last ? 1 : p + ((1 - p) / (stretches - i + 1)) * (0.8 + Math.random() * 0.7);
+			steps.push({ at, p, size: 1 - 0.12 * p });
+			if (!last) {
+				// The hesitation: almost still, for a moment.
+				const pause = Math.min(0.06, (1 - at) / 3);
+				at += pause;
+				p += (1 - p) * 0.02;
+				steps.push({ at, p, size: 1 - 0.12 * p });
+			}
+		}
+
+		const duration = 5000 + run * 60 + Math.random() * 4000;
+		const timing = { duration, fill: "forwards" };
+		bead.animate(
+			steps.map((s) => ({
+				offset: s.at,
+				easing: "ease-in-out",
+				transform: `translate(${x.toFixed(2)}px, ${(y0 + run * s.p).toFixed(2)}px) scale(${s.size.toFixed(2)})`
+			})),
+			timing
+		);
+		trail.animate(
+			steps.map((s) => ({
+				offset: s.at,
+				easing: "ease-in-out",
+				transform: `scaleY(${((lead + run * s.p) / (lead + run)).toFixed(4)})`
+			})),
+			timing
+		);
+
+		// Set wax stays a good while, then thins away as the filter loses it.
+		const rest = 25000 + Math.random() * 30000;
+		const cool = 9000;
+		const life = duration + rest + cool;
+		const fade = g.animate([{ opacity: 1 }, { opacity: 1, offset: (duration + rest) / life }, { opacity: 0 }], {
+			duration: life,
+			fill: "forwards"
+		});
+		fade.onfinish = () => g.remove();
 	},
 
 	/* ------------------------------------------------------------ the star
