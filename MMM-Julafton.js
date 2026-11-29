@@ -30,7 +30,7 @@ Module.register("MMM-Julafton", {
 		// counts down to it instead, with a midsommarstång that is dressed
 		// as the eve comes closer, and a sun where the star is.
 		midsommar: true,
-		midsommarWakeUpDays: 30,
+		midsommarWakeUpDays: 60,
 		// Shrinks the whole row — candles, type and star together — for a
 		// mirror with no full-height band to spare. 1 is the design size.
 		scale: 1,

@@ -247,14 +247,16 @@ test("midsommarafton is the Friday on 19–25 June", () => {
 	assert.equal(C.midsommaraftonOf(2028), "2028-06-23");
 });
 
-test("the midsommar countdown wakes 30 days out and names the eve", () => {
+test("the midsommar countdown wakes 60 days out and names the eve", () => {
 	// Midsommarafton 2027 is 25 June.
-	assert.equal(C.computeView("2027-05-25").state, "quiet");
-	const first = C.computeView("2027-05-26");
+	assert.equal(C.computeView("2027-04-25").state, "quiet");
+	const first = C.computeView("2027-04-26");
 	assert.equal(first.state, "midsommar-countdown");
 	assert.equal(first.season, "midsommar");
-	assert.equal(first.days, 30);
-	assert.equal(first.line, "30 dagar till midsommar");
+	assert.equal(first.days, 60);
+	assert.equal(first.line, "60 dagar till midsommar");
+	assert.equal(first.pole.dressed, 0);
+	assert.equal(C.computeView("2027-05-26", { midsommarWakeUpDays: 30 }).pole.dressed, 0);
 	assert.equal(first.adventLine, "Midsommarafton är fredag 25 juni");
 	assert.equal(first.showCandles, false);
 
@@ -284,12 +286,12 @@ test("the eve and midsommardagen have no number, and then it is over", () => {
 });
 
 test("the pole is dressed in order and never undressed", () => {
-	const bare = C.poleModel(30, 30);
+	const bare = C.poleModel(60, 60);
 	assert.deepEqual(bare, { dressed: 0, leaves: 0, crossbar: 0, wreaths: 0, flowers: 0, ribbons: false });
 
 	let prev = bare;
-	for (let days = 29; days >= 0; days--) {
-		const p = C.poleModel(days, 30);
+	for (let days = 59; days >= 0; days--) {
+		const p = C.poleModel(days, 60);
 		for (const k of ["dressed", "leaves", "crossbar", "wreaths", "flowers"]) assert.ok(p[k] >= prev[k], `${k} at ${days}`);
 		// Each layer waits for the one before it.
 		if (p.crossbar > 0) assert.equal(p.leaves, 1, `crossbar before leaves at ${days}`);

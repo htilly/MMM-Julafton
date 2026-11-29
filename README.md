@@ -4,7 +4,7 @@ A [MagicMirror²](https://magicmirror.builders/) module that counts down to jula
 
 The candles are not decoration. One is lit per advent that has passed, and each burns down from the Sunday it was lit, so the four stand as a staircase that says where in advent you are — readable across a room, without reading the words.
 
-In June the same row counts down to midsommar instead, with a midsommarstång where the candles stand: bare a month out, then dressed layer by layer as the eve comes closer.
+From late April the same row counts down to midsommar instead, with a midsommarstång where the candles stand: bare two months out, then dressed layer by layer as the eve comes closer.
 
 There is no API and no network. Julafton is 24 December, first advent is the fourth Sunday before Christmas Day, midsommarafton is the Friday on 19–25 June, and everything else follows by arithmetic.
 
@@ -15,7 +15,7 @@ There is no API and no network. Julafton is 24 December, first advent is the fou
 | Late October to 23 December | Candles, **"27 dagar till julafton"**, and a smaller line naming the next advent: "1:a advent på söndag", "Idag är det 2:a advent". After fourth advent there is no next one to name, so it says "Alla fyra ljusen brinner". |
 | 24 December | **"Idag är det julafton!"** — no number. All four candles lit and burnt down. When julafton is also fourth advent (2023, 2028, 2034 …) the line below says so. |
 | 25–31 December | The count rolls over to next year's julafton, and the candles go: they belong to advent, and advent is over. Below it, "God jul!", then "God fortsättning!", then "Gott nytt år!". |
-| 30 days before midsommarafton, to the day before | The midsommarstång, **"12 dagar till midsommar"**, and a smaller line saying when the eve is: "Midsommarafton är fredag 25 juni", "på fredag", "i morgon". A sun where the star hangs. |
+| 60 days before midsommarafton, to the day before | The midsommarstång, **"12 dagar till midsommar"**, and a smaller line saying when the eve is: "Midsommarafton är fredag 25 juni", "på fredag", "i morgon". A sun where the star hangs. |
 | Midsommarafton and midsommardagen | **"Idag är det midsommarafton!"**, then **"Glad midsommar!"** — no number, and the pole fully dressed with ribbons. The day after, the row goes back to counting to julafton. |
 | The rest of the year | One dim line and a small star. The module keeps its place without asking for attention, and grows into the full row by itself 60 days out — around 25 October. Set `quietMode: "hidden"` to give the space back instead. |
 
@@ -62,7 +62,7 @@ The defaults need no configuration to look right. Everything below is optional.
 | `drips` | `true` | Melted wax that now and then runs down a burning candle: a bead pulls out of the wax cap, runs down in fits and starts, sets, and after a while thins away. Where, when and how far are random. Needs `animate`, and is off with reduced motion. |
 | `wakeUpDays` | `60` | How many days out julafton has to be for the full row to appear, counted inclusively. Before that, see `quietMode`. |
 | `midsommar` | `true` | Count down to midsommar as well, with the midsommarstång. `false` keeps the row about julafton all year. |
-| `midsommarWakeUpDays` | `30` | How many days before midsommarafton the midsommar row appears, counted inclusively. The pole is bare on that day and fully dressed on the eve. |
+| `midsommarWakeUpDays` | `60` | How many days before midsommarafton the midsommar row appears, counted inclusively. The pole is bare on that day and fully dressed on the eve. |
 | `quietMode` | `"small"` | What the long stretch of the year looks like. `"small"`: a dim one-line countdown and a small star. `"hidden"`: nothing at all. |
 | `scale` | `1` | Shrinks the whole row — candles, type and star together — for a mirror with no full-height band to spare. `1` is the design size; `0.65` is about two thirds. It scales the row, it does not re-proportion it. |
 | `header` | `""` | Header text above the module. Empty by default — the row says what it is, and a header would only add a line. |
@@ -83,12 +83,12 @@ A lit candle also wears its melted wax: a cap over the top that overhangs the si
 
 The pole does for midsommar what the candles do for advent. It stands bare when the countdown wakes and is dressed in order, so how close midsommar is can be read off it:
 
-| Days to go (of 30) | On the pole |
+| Days to go (of 60) | On the pole |
 | --- | --- |
-| 30–15 | Birch leaves wound up the pole from the foot, reaching the top halfway through the wait. |
-| 15–9 | Leaves out along the crossbar, from the middle. |
-| 7 and 4 | The two rings, hung one at a time. |
-| 4–0 | Flowers, a few more each day. |
+| 60–30 | Birch leaves wound up the pole from the foot, reaching the top halfway through the wait. |
+| 30–18 | Leaves out along the crossbar, from the middle. |
+| 15 and 9 | The two rings, hung one at a time. |
+| 9–0 | Flowers, a few more nearly every day. |
 | The eve and midsommardagen | Blue and yellow ribbons from the rings. |
 
 The steps scale with `midsommarWakeUpDays`. The arithmetic is `poleModel` in `julafton-core.js` and is covered by tests. With `animate` on, the rings swing slightly and the sun's rays turn very slowly.

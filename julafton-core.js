@@ -217,10 +217,10 @@
 		// isn't shouting at you in September.
 		wakeUpDays: 60,
 		// Midsommar is a second, smaller season in the same row: a
-		// midsommarstång that is dressed as the eve comes closer. It wakes a
-		// month out, so it has June and the end of May and no more.
+		// midsommarstång that is dressed as the eve comes closer. It wakes
+		// two months out, in late April, so there is time to watch it dressed.
 		midsommar: true,
-		midsommarWakeUpDays: 30
+		midsommarWakeUpDays: 60
 	};
 
 	const WEEKDAYS = ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"];
