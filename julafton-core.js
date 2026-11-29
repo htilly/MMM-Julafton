@@ -272,9 +272,11 @@
 	 * Decide what the row shows on `today` ("YYYY-MM-DD", Stockholm).
 	 *
 	 * Returns { season, state, days, target, line, adventLine, candles,
-	 * showCandles, pole }. `season` is "jul" or "midsommar", `adventLine` is
+	 * showCandles, pole, clock }. `season` is "jul" or "midsommar", `adventLine` is
 	 * the small line under the count whatever the season, and `pole` is the
-	 * midsommarstång (see poleModel), null outside midsommar. The states:
+	 * midsommarstång (see poleModel), null outside midsommar, and `clock`
+	 * the new-year clock (see clockModel), null outside 25–31 December. The
+	 * states:
 	 *   "countdown"  julafton is ahead and near. The full row: candles, the
 	 *                count, the advent line, the star.
 	 *   "julafton"   it is the day itself. No number — "Idag är det julafton!"
@@ -294,7 +296,17 @@
 	function computeView(today, options) {
 		const opts = Object.assign({}, VIEW_DEFAULTS, options || {});
 		const view = nyarView(today) || (opts.midsommar ? midsommarView(today, opts) : null) || julView(today, opts);
-		return Object.assign({ season: "jul", pole: null }, view);
+		return Object.assign({ season: "jul", pole: null, clock: null }, view);
+	}
+
+	/**
+	 * The clock that stands where the candles stood, from juldagen to
+	 * nyårsafton. It is always a little before midnight, and the minute
+	 * hand moves five minutes a day: half past eleven on juldagen with six
+	 * days to go, five to twelve the day before, twelve on the eve.
+	 */
+	function clockModel(days) {
+		return { days, minutesToTwelve: days * 5 };
 	}
 
 	/**
@@ -313,13 +325,21 @@
 
 		const eve = `${year(today)}-12-31`;
 		if (today === eve) {
-			return Object.assign(none, { state: "nyarsafton", days: 0, target: eve, line: "Idag är det nyårsafton!", adventLine: "Gott nytt år!" });
+			return Object.assign(none, {
+				state: "nyarsafton",
+				days: 0,
+				target: eve,
+				line: "Idag är det nyårsafton!",
+				adventLine: "Gott nytt år!",
+				clock: clockModel(0)
+			});
 		}
 		const days = diffDays(today, eve);
 		return Object.assign(none, {
 			state: "after",
 			days,
 			target: eve,
+			clock: clockModel(days),
 			line: `${days} ${days === 1 ? "dag" : "dagar"} till nyårsafton`,
 			adventLine: afterGreeting(today)
 		});
@@ -401,6 +421,7 @@
 		poleModel,
 		midsommarWakeUp,
 		nyarView,
+		clockModel,
 		POLE_STEPS,
 		midsommarLine,
 		ordinal,

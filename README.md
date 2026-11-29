@@ -14,8 +14,8 @@ There is no API and no network. Julafton is 24 December, first advent is the fou
 | --- | --- |
 | Late October to 23 December | Candles, **"27 dagar till julafton"**, and a smaller line naming the next advent: "1:a advent på söndag", "Idag är det 2:a advent". After fourth advent there is no next one to name, so it says "Alla fyra ljusen brinner". |
 | 24 December | **"Idag är det julafton!"** — no number. All four candles lit and burnt down. When julafton is also fourth advent (2023, 2028, 2034 …) the line below says so. |
-| 25–30 December | The candles go — they belong to advent, and advent is over — and the row counts down to the next thing: **"6 dagar till nyårsafton"**. Below it, "God jul!", then "God fortsättning!". |
-| 31 December | **"Idag är det nyårsafton!"**, and "Gott nytt år!" below it. |
+| 25–30 December | The candles go — they belong to advent, and advent is over — and a clock takes their place, counting down to the next thing: **"6 dagar till nyårsafton"**. Below it, "God jul!", then "God fortsättning!". |
+| 31 December | **"Idag är det nyårsafton!"**, and "Gott nytt år!" below it. The clock is on twelve, and fireworks go up where the star hangs. |
 | 1–7 January | **"Gott nytt år!"**, for a week. |
 | 8 January to the day before midsommarafton | The midsommarstång, **"12 dagar till midsommar"**, and a smaller line saying when the eve is: "Midsommarafton är fredag 25 juni", "på fredag", "i morgon". A sun where the star hangs. |
 | Midsommarafton and midsommardagen | **"Idag är det midsommarafton!"**, then **"Glad midsommar!"** — no number, and the pole fully dressed with ribbons. The day after, the row goes back to counting to julafton. |
@@ -27,7 +27,7 @@ There is no API and no network. Julafton is 24 December, first advent is the fou
 
 Every state, rendered by `preview.html` at the mirror's own width and typography:
 
-![The row in every state: before first advent, first advent, third advent, after fourth advent, the day before, julafton, julafton that is also fourth advent, the countdown to nyårsafton, nyårsafton, the first week of the year, August, and fifteen from midsommar: the empty snow in January, the pole, the crossbar, twine, lines and hoops, the thaw, the first spring flowers, green grass, leaves up the pole, leaves along the crossbar and garlands, the rings, the summer flowers, the last week, midsommarafton and midsommardagen](docs/states.png)
+![The row in every state: before first advent, first advent, third advent, after fourth advent, the day before, julafton, julafton that is also fourth advent, the clock counting down to nyårsafton on three days, nyårsafton with fireworks, the first week of the year, August, and fifteen from midsommar: the empty snow in January, the pole, the crossbar, twine, lines and hoops, the thaw, the first spring flowers, green grass, leaves up the pole, leaves along the crossbar and garlands, the rings, the summer flowers, the last week, midsommarafton and midsommardagen](docs/states.png)
 
 And in place on a portrait 1080×1920 mirror, in the bottom bar above the news:
 
@@ -57,10 +57,10 @@ The defaults need no configuration to look right. Everything below is optional.
 
 | Option | Default | Description |
 | --- | --- | --- |
-| `showCandles` | `true` | The four advent candles, and at midsommar the pole. Turning them off leaves the count and the star, and the row keeps its balance: the count stays on the middle of the row. |
-| `showStar` | `true` | The julstjärna, and at midsommar the sun. |
+| `showCandles` | `true` | The four advent candles — and whatever stands in their place the rest of the year: the clock between jul and new year, the pole before midsommar. Turning them off leaves the count and the star, and the row keeps its balance: the count stays on the middle of the row. |
+| `showStar` | `true` | The julstjärna — and in its place the fireworks on nyårsafton and the sun before midsommar. |
 | `showAdventLine` | `true` | The smaller line under the count ("1:a advent på söndag"). |
-| `animate` | `true` | A slow flicker in the candle glow, each flame on its own clock. Also off automatically when the system asks for reduced motion. |
+| `animate` | `true` | A slow flicker in the candle glow, each flame on its own clock; the fireworks on nyårsafton; the swing of the rings on the pole. Also off automatically when the system asks for reduced motion — the fireworks then stand still. |
 | `drips` | `true` | Melted wax that now and then runs down a burning candle: a bead pulls out of the wax cap, runs down in fits and starts, sets, and after a while thins away. Where, when and how far are random. Needs `animate`, and is off with reduced motion. |
 | `wakeUpDays` | `60` | How many days out julafton has to be for the full row to appear, counted inclusively. Before that, see `quietMode`. |
 | `midsommar` | `true` | Count down to midsommar as well, with the midsommarstång. `false` leaves the dim line counting to julafton from 8 January to late October. |
@@ -80,6 +80,12 @@ From the Sunday it is lit, a candle loses a seventh of its wax a week — about 
 A lit candle is drawn as a warm halo around a small bright flame. On a dark screen behind glass it is the glow that reads as fire, and it survives the loss of fine detail.
 
 A lit candle also wears its melted wax: a cap over the top that overhangs the sides, slim lobes hanging from it, and a little pooled at the foot, all a shade deeper than the candle (`--jul-molten`). Its shape comes from the candle's number and age, so it holds still through the day and has run a little differently by the next morning. With `drips` on, a new drip now and then pulls out of the cap and runs down.
+
+## The new-year clock
+
+From juldagen the candles are gone and a clock stands where they stood, always a little before midnight. The minute hand moves five minutes a day — half past eleven on juldagen with six days to go, five to twelve on 30 December — and the stretch of the rim it has left to travel is lit, so the days to nyårsafton can be read off it like the time. On nyårsafton both hands are on twelve and the whole rim is lit.
+
+That day fireworks take the star's place: rockets go up one after another and burst, and where, how big, what colour and when are random. From 1 January the star is back, for the week of "Gott nytt år!".
 
 ## The midsommarstång
 
@@ -140,12 +146,12 @@ Runs the date logic through Node's built-in test runner, including a sweep over 
 ```bash
 cd ~/MagicMirror
 chromium --headless --disable-gpu --hide-scrollbars \
-  --window-size=1080,6200 --screenshot=/tmp/julafton.png \
+  --window-size=1080,6700 --screenshot=/tmp/julafton.png \
   modules/MMM-Julafton/preview.html
 ```
 
 Files:
 
-- `MMM-Julafton.js` — the front-end module: the SVG for the candles, the star, the pole and the sun, and nothing else.
+- `MMM-Julafton.js` — the front-end module: the SVG for the candles, the star, the clock, the fireworks, the pole and the sun, and nothing else.
 - `julafton-core.js` — the dates, the states and the Swedish copy. Shared with the tests, no side effects.
 - `MMM-Julafton.css` — styles.

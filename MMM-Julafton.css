@@ -169,6 +169,87 @@
 	filter: drop-shadow(0 0 0.25rem rgb(232 163 61 / 35%));
 }
 
+/* --- new year -----------------------------------------------------------
+ * 25–31 December. A clock in the candles' box that is always a little
+ * before midnight, and on nyårsafton fireworks where the star hangs. The
+ * clock keeps the two golds: brass for the face, the bright one for the
+ * hands and for the stretch of the rim that is still to go.
+ */
+
+.julafton-clock-rim {
+	fill: none;
+	stroke: var(--jul-gold);
+	stroke-width: 5;
+	opacity: 0.55;
+}
+
+.julafton-clock-left {
+	fill: none;
+	stroke: var(--jul-gold-bright);
+	stroke-width: 5;
+	stroke-linecap: round;
+}
+
+.julafton-clock-mark {
+	stroke: var(--jul-gold);
+	stroke-width: 3;
+	stroke-linecap: round;
+}
+
+.julafton-clock-mark--twelve {
+	stroke: var(--jul-flame);
+	stroke-width: 4.5;
+}
+
+.julafton-clock-hand {
+	stroke: var(--jul-gold-bright);
+	stroke-width: 5;
+	stroke-linecap: round;
+}
+
+.julafton-clock-hand--hour {
+	stroke-width: 7;
+}
+
+.julafton-clock-hub {
+	fill: var(--jul-flame);
+}
+
+.julafton-fireworks svg {
+	width: 100%;
+}
+
+.julafton-burst,
+.julafton-rocket {
+	stroke-width: 2.6;
+	stroke-linecap: round;
+}
+
+.julafton-burst--0 {
+	stroke: var(--jul-gold-bright);
+	fill: var(--jul-gold-bright);
+}
+
+.julafton-burst--1 {
+	stroke: #ff7b7b;
+	fill: #ff7b7b;
+}
+
+.julafton-burst--2 {
+	stroke: #8fc0ff;
+	fill: #8fc0ff;
+}
+
+.julafton-burst--3 {
+	stroke: #a5ec9a;
+	fill: #a5ec9a;
+}
+
+.julafton-burst--4 {
+	stroke: var(--jul-flame);
+	fill: var(--jul-flame);
+}
+
 /* --- midsommar ----------------------------------------------------------
  * The same row in June: a midsommarstång where the candles stand and a sun
  * where the star hangs. Summer gets its own colours — leaf greens, a pale

@@ -106,6 +106,13 @@ test("between julafton and new year it counts down to nyårsafton", () => {
 	assert.equal(C.computeView("2026-12-28").adventLine, "God fortsättning!");
 	assert.equal(C.computeView("2026-12-30").line, "1 dag till nyårsafton");
 
+	// The clock: five minutes closer to midnight every day.
+	assert.equal(christmasDay.clock.minutesToTwelve, 30);
+	assert.equal(C.computeView("2026-12-30").clock.minutesToTwelve, 5);
+	assert.equal(C.computeView("2026-12-31").clock.minutesToTwelve, 0);
+	assert.equal(C.computeView("2026-12-24").clock, null);
+	assert.equal(C.computeView("2027-01-01").clock, null);
+
 	const eve = C.computeView("2026-12-31");
 	assert.equal(eve.state, "nyarsafton");
 	assert.equal(eve.line, "Idag är det nyårsafton!");

@@ -67,10 +67,12 @@ Module.register("MMM-Julafton", {
 	// A hidden module should not keep timers running for wax nobody sees.
 	suspend() {
 		this.stopDrips();
+		this.stopFireworks();
 	},
 
 	resume() {
 		if (this.candleBox && this.candleBox.isConnected) this.startDrips(this.candleBox);
+		if (this.fireworksBox && this.fireworksBox.isConnected) this.startFireworks(this.fireworksBox);
 	},
 
 	today() {
@@ -94,6 +96,11 @@ Module.register("MMM-Julafton", {
 			midsommarWakeUpDays: this.config.midsommarWakeUpDays
 		});
 		const summer = view.season === "midsommar";
+		// A new row is being drawn: nothing from the old one keeps running.
+		this.stopDrips();
+		this.stopFireworks();
+		this.candleBox = null;
+		this.fireworksBox = null;
 		const root = this.el("div", `julafton julafton--${view.state}${summer ? " julafton--summer" : ""}`);
 
 		if (view.state === "quiet" && this.config.quietMode === "hidden") return root;
@@ -106,9 +113,12 @@ Module.register("MMM-Julafton", {
 
 		// The candle box is always in the row, empty when there is nothing to
 		// light, so the count keeps the middle of the row all year.
-		// At midsommar the pole stands where the candles do.
 		const candles = this.config.showCandles && view.showCandles ? view.candles : [];
-		if (this.config.showCandles) row.appendChild(summer ? this.renderPole(view.pole) : this.renderCandles(candles));
+		// At midsommar the pole stands where the candles do, and between
+		// jul and new year the clock.
+		if (this.config.showCandles) {
+			row.appendChild(summer ? this.renderPole(view.pole) : view.clock ? this.renderClock(view.clock) : this.renderCandles(candles));
+		}
 
 		const text = this.el("div", "julafton-text");
 		text.appendChild(this.el("div", "julafton-count", view.line));
@@ -117,7 +127,10 @@ Module.register("MMM-Julafton", {
 		}
 		row.appendChild(text);
 
-		if (this.config.showStar) row.appendChild(summer ? this.renderSun(view.pole.dressed) : this.renderStar());
+		if (this.config.showStar) {
+			const fireworks = view.state === "nyarsafton";
+			row.appendChild(summer ? this.renderSun(view.pole.dressed) : fireworks ? this.renderFireworks() : this.renderStar());
+		}
 
 		root.appendChild(row);
 		return root;
@@ -389,8 +402,6 @@ Module.register("MMM-Julafton", {
 			`<circle class="julafton-flower julafton-flower--${kind}" cx="${f(x)}" cy="${f(y)}" r="${r}"/>` +
 			`<circle class="julafton-flower-eye" cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.38)}"/>`;
 
-		this.stopDrips();
-		this.candleBox = null;
 		const box = this.el("div", "julafton-candles julafton-pole");
 		const parts = [];
 
@@ -533,6 +544,167 @@ Module.register("MMM-Julafton", {
 
 		box.innerHTML = `<svg viewBox="0 0 196 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${parts.join("")}</svg>`;
 		return box;
+	},
+
+	/* ----------------------------------------------------------- the clock
+	 * Between jul and new year the candles are gone and a clock stands in
+	 * their place, always a little before midnight. The minute hand moves
+	 * five minutes a day (see clockModel), and the stretch of the rim it has
+	 * left to travel is lit — so the days to nyårsafton can be read off the
+	 * clock like the time. On the eve both hands are on twelve.
+	 */
+
+	renderClock(clock) {
+		const CX = 98;
+		const CY = 80;
+		const R = 64;
+		const f = (n) => n.toFixed(1);
+		const at = (minutes, r) => {
+			const a = (Math.PI * 2 * minutes) / 60 - Math.PI / 2;
+			return [CX + r * Math.cos(a), CY + r * Math.sin(a)];
+		};
+		const minutes = 60 - clock.minutesToTwelve; // where the minute hand is
+		const parts = [];
+
+		parts.push(`<circle class="julafton-clock-rim" cx="${CX}" cy="${CY}" r="${R}"/>`);
+		// What is left of the hour, lit along the rim.
+		if (clock.minutesToTwelve > 0) {
+			const [x1, y1] = at(minutes, R);
+			const [x2, y2] = at(60, R);
+			parts.push(`<path class="julafton-clock-left" d="M${f(x1)} ${f(y1)}A${R} ${R} 0 ${clock.minutesToTwelve > 30 ? 1 : 0} 1 ${f(x2)} ${f(y2)}"/>`);
+		} else {
+			parts.push(`<circle class="julafton-clock-left" cx="${CX}" cy="${CY}" r="${R}"/>`);
+		}
+		for (let h = 0; h < 12; h++) {
+			const twelve = h === 0;
+			const [x1, y1] = at(h * 5, R - (twelve ? 17 : 11));
+			const [x2, y2] = at(h * 5, R - 6);
+			parts.push(`<line class="julafton-clock-mark${twelve ? " julafton-clock-mark--twelve" : ""}" x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/>`);
+		}
+		// The hour hand sits just short of twelve, as far as the minutes say.
+		const [hx, hy] = at(minutes / 12 + 55, R * 0.5);
+		const [mx, my] = at(minutes, R * 0.78);
+		parts.push(`<line class="julafton-clock-hand julafton-clock-hand--hour" x1="${CX}" y1="${CY}" x2="${f(hx)}" y2="${f(hy)}"/>`);
+		parts.push(`<line class="julafton-clock-hand" x1="${CX}" y1="${CY}" x2="${f(mx)}" y2="${f(my)}"/>`);
+		parts.push(`<circle class="julafton-clock-hub" cx="${CX}" cy="${CY}" r="4.5"/>`);
+
+		const box = this.el("div", "julafton-candles julafton-clock");
+		box.innerHTML = `<svg viewBox="0 0 196 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${parts.join("")}</svg>`;
+		return box;
+	},
+
+	/* ------------------------------------------------------- the fireworks
+	 * Nyårsafton only, where the star hangs the rest of December. Rockets
+	 * go up one after another and burst: where, how big, what colour and
+	 * when are random. Without animation there are three bursts standing
+	 * still, so the day still looks like the day.
+	 */
+
+	renderFireworks() {
+		const box = this.el("div", "julafton-star julafton-fireworks");
+		box.innerHTML = `<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"></svg>`;
+		const svg = box.firstChild;
+		const still = !this.config.animate || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+		if (still) {
+			svg.appendChild(this.burst(52, 62, 40, 0));
+			svg.appendChild(this.burst(112, 44, 30, 3));
+			svg.appendChild(this.burst(104, 112, 34, 1));
+		} else {
+			this.fireworksBox = box;
+			this.startFireworks(box);
+		}
+		return box;
+	},
+
+	/** One burst: rays out from a point, every other one a little shorter. */
+	burst(x, y, size, colour) {
+		const NS = "http://www.w3.org/2000/svg";
+		const g = document.createElementNS(NS, "g");
+		g.setAttribute("class", `julafton-burst julafton-burst--${colour % 5}`);
+		g.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+		const rays = 12;
+		for (let i = 0; i < rays; i++) {
+			const a = (Math.PI * 2 * i) / rays;
+			const r1 = size * 0.28;
+			const r2 = size * (i % 2 === 0 ? 1 : 0.72);
+			const ray = document.createElementNS(NS, "line");
+			ray.setAttribute("x1", (r1 * Math.cos(a)).toFixed(1));
+			ray.setAttribute("y1", (r1 * Math.sin(a)).toFixed(1));
+			ray.setAttribute("x2", (r2 * Math.cos(a)).toFixed(1));
+			ray.setAttribute("y2", (r2 * Math.sin(a)).toFixed(1));
+			g.appendChild(ray);
+			const spark = document.createElementNS(NS, "circle");
+			spark.setAttribute("cx", (size * 1.12 * Math.cos(a + 0.26)).toFixed(1));
+			spark.setAttribute("cy", (size * 1.12 * Math.sin(a + 0.26)).toFixed(1));
+			spark.setAttribute("r", "1.6");
+			g.appendChild(spark);
+		}
+		return g;
+	},
+
+	startFireworks(box) {
+		this.stopFireworks();
+		const svg = box.querySelector("svg");
+		if (!svg || typeof svg.animate !== "function") return;
+		const next = (delay) => {
+			this.fireworksTimer = setTimeout(() => {
+				if (box.isConnected && !document.hidden && svg.childElementCount < 8) this.launch(svg);
+				// Mostly one at a time, now and then two close together.
+				next(Math.random() < 0.3 ? 200 + Math.random() * 300 : 500 + Math.random() * 1100);
+			}, delay);
+		};
+		next(300);
+	},
+
+	stopFireworks() {
+		clearTimeout(this.fireworksTimer);
+		this.fireworksTimer = null;
+	},
+
+	launch(svg) {
+		const NS = "http://www.w3.org/2000/svg";
+		const x = 22 + Math.random() * 116;
+		const y = 26 + Math.random() * 70;
+		const size = 22 + Math.random() * 22;
+		const colour = Math.floor(Math.random() * 5);
+		const rise = 500 + Math.random() * 300;
+
+		// The rocket: a short streak climbing to where it will burst.
+		const rocket = document.createElementNS(NS, "line");
+		rocket.setAttribute("class", `julafton-rocket julafton-burst--${colour}`);
+		rocket.setAttribute("x1", x.toFixed(1));
+		rocket.setAttribute("x2", x.toFixed(1));
+		rocket.setAttribute("y1", "0");
+		rocket.setAttribute("y2", "12");
+		svg.appendChild(rocket);
+		const from = 158 - y;
+		const up = rocket.animate(
+			[
+				{ transform: `translateY(${(y + from).toFixed(1)}px)`, opacity: 0.9 },
+				{ transform: `translateY(${y.toFixed(1)}px)`, opacity: 0.5 }
+			],
+			{ duration: rise, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", fill: "forwards" }
+		);
+
+		up.onfinish = () => {
+			rocket.remove();
+			if (!svg.isConnected) return;
+			// The burst opens fast, hangs, and fades as it sinks a little.
+			const holder = document.createElementNS(NS, "g");
+			holder.appendChild(this.burst(x, y, size, colour));
+			holder.style.transformOrigin = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+			svg.appendChild(holder);
+			const life = 1500 + Math.random() * 900;
+			const fade = holder.animate(
+				[
+					{ transform: "translateY(0) scale(0.08)", opacity: 1, easing: "cubic-bezier(0.1, 0.8, 0.3, 1)" },
+					{ transform: "translateY(0) scale(1)", opacity: 1, offset: 0.35, easing: "ease-in" },
+					{ transform: "translateY(7px) scale(1.08)", opacity: 0 }
+				],
+				{ duration: life, fill: "forwards" }
+			);
+			fade.onfinish = () => holder.remove();
+		};
 	},
 
 	/* ------------------------------------------------------------- the sun
