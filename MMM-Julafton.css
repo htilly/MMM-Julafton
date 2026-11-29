@@ -19,6 +19,8 @@
 	--jul-gold-bright: #ffd27f;
 	--jul-flame: #fff3d4;
 	--jul-wax: #5f5c55;
+	--jul-drip: #fff6dc;
+	--jul-drip-edge: #d9952f;
 	--jul-dim: rgb(255 210 127 / 58%);
 
 	/* The height of the candles, and the measure everything else is cut to.
@@ -130,6 +132,26 @@
 		opacity: 0.96;
 		transform: scale(0.98);
 	}
+}
+
+/* Melted wax running down a lit candle; drawn and timed in drip(). Paler
+ * than the wax it runs over, with a darker edge so it reads as standing
+ * proud of the candle rather than as a scratch in it. */
+.julafton-drip {
+	pointer-events: none;
+}
+
+.julafton-drip-bead,
+.julafton-drip-trail {
+	fill: var(--jul-drip);
+	stroke: var(--jul-drip-edge);
+	stroke-width: 0.6;
+	paint-order: stroke;
+}
+
+.julafton-drip-trail {
+	transform-box: fill-box;
+	transform-origin: 50% 0;
 }
 
 /* --- star -------------------------------------------------------------- */

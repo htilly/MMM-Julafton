@@ -55,6 +55,7 @@ The defaults need no configuration to look right. Everything below is optional.
 | `showStar` | `true` | The julstjärna. |
 | `showAdventLine` | `true` | The smaller line under the count ("1:a advent på söndag"). |
 | `animate` | `true` | A slow flicker in the candle glow, each flame on its own clock. Also off automatically when the system asks for reduced motion. |
+| `drips` | `true` | Melted wax that now and then runs down a burning candle: a bead gathers at the rim, runs down in fits and starts, sets, and cools back into the candle. Where, when and how far are random. Needs `animate`, and is off with reduced motion. |
 | `wakeUpDays` | `60` | How many days out julafton has to be for the full row to appear, counted inclusively. Before that, see `quietMode`. |
 | `quietMode` | `"small"` | What the long stretch of the year looks like. `"small"`: a dim one-line countdown and a small star. `"hidden"`: nothing at all. |
 | `scale` | `1` | Shrinks the whole row — candles, type and star together — for a mirror with no full-height band to spare. `1` is the design size; `0.65` is about two thirds. It scales the row, it does not re-proportion it. |
