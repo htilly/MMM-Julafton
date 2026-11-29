@@ -20,7 +20,7 @@
 	--jul-flame: #fff3d4;
 	--jul-wax: #5f5c55;
 	--jul-molten: #f6bb5c;
-	--jul-dim: rgb(255 210 127 / 58%);
+	--jul-dim: rgb(255 210 127 / 92%);
 
 	/* The height of the candles, and the measure everything else is cut to.
 	 * Scaling with the viewport keeps the row the same shape on a mirror of
@@ -61,10 +61,13 @@
 	white-space: nowrap;
 }
 
+/* The small line has to survive the glass, which eats thin strokes and low
+ * contrast: a regular weight, nearly the count's brightness and a size
+ * that holds up from across the room. */
 .julafton-advent {
-	margin-top: 0.3em;
-	font-size: calc(clamp(0.8rem, 2.2vw, 1.45rem) * var(--jul-scale));
-	font-weight: 300;
+	margin-top: 0.35em;
+	font-size: calc(clamp(1rem, 2.9vw, 1.9rem) * var(--jul-scale));
+	font-weight: 400;
 	line-height: 1.2;
 	color: var(--jul-dim);
 	white-space: nowrap;
@@ -291,7 +294,7 @@
 
 .julafton--summer {
 	--jul-gold-bright: #eaf6c4;
-	--jul-dim: rgb(234 246 196 / 62%);
+	--jul-dim: rgb(234 246 196 / 92%);
 	--jul-leaf: #58a83e;
 	--jul-leaf-light: #8fd45e;
 	--jul-wood: #8a8172;
