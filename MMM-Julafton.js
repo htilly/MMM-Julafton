@@ -121,8 +121,8 @@ Module.register("MMM-Julafton", {
 	/* --------------------------------------------------------- the candles
 	 * Drawn rather than written: a mirror behind glass loses fine detail and
 	 * emoji, and these have to carry information at a glance. A lit candle is
-	 * a warm halo with a small bright core — on a dark screen a glow reads as
-	 * flame far better than a drawn flame shape does.
+	 * a warm halo around a small bright flame — on a dark screen the glow does
+	 * most of the work — and its top is capped in melted wax; see moltenWax.
 	 */
 
 	renderCandles(candles) {
@@ -139,6 +139,7 @@ Module.register("MMM-Julafton", {
 		if (candles.length === 0) return box;
 
 		const parts = [];
+		const defs = [];
 		parts.push(`<rect class="julafton-holder" x="14" y="${BASE}" width="168" height="10" rx="4"/>`);
 
 		candles.forEach((c, i) => {
@@ -153,16 +154,28 @@ Module.register("MMM-Julafton", {
 				parts.push(`<rect class="julafton-wick" x="${cx - 2}" y="${(top - 9).toFixed(1)}" width="4" height="10" rx="2"/>`);
 				return;
 			}
-			// An empty layer over the wax and under the flame; startDrips fills it.
+			// The melted wax: a cap over the top of the candle with lobes
+			// hanging off it, and a little that has pooled at the foot. The
+			// group is run through a "goo" filter that melts its shapes into
+			// one another, and startDrips adds the running drips to it.
+			const goo = `julafton-goo-${this.identifier}-${i}`;
+			defs.push(
+				`<filter id="${goo}" filterUnits="userSpaceOnUse" x="${cx - W / 2 - 8}" y="${(top - 8).toFixed(1)}" width="${W + 16}" height="${(h + 18).toFixed(1)}" color-interpolation-filters="sRGB">` +
+					`<feGaussianBlur in="SourceGraphic" stdDeviation="1.3" result="b"/>` +
+					`<feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6.5"/>` +
+					`</filter>`
+			);
 			parts.push(
-				`<g class="julafton-drips" data-left="${cx - W / 2}" data-width="${W}" data-top="${top.toFixed(1)}" data-height="${h.toFixed(1)}"></g>`
+				`<g class="julafton-molten" filter="url(#${goo})" data-left="${cx - W / 2}" data-width="${W}" data-top="${top.toFixed(1)}" data-height="${h.toFixed(1)}">` +
+					this.moltenWax(cx - W / 2, W, top, h, BASE, c) +
+					`</g>`
 			);
 			// Each flame drifts on its own clock, so the group never pulses in unison.
 			const delay = (i * 0.73).toFixed(2);
 			parts.push(
 				`<g class="julafton-flame" style="animation-delay:${delay}s;transform-origin:${cx}px ${(top - 12).toFixed(1)}px">` +
 					`<circle class="julafton-halo" cx="${cx}" cy="${(top - 12).toFixed(1)}" r="22" fill="url(#${glow})"/>` +
-					`<ellipse class="julafton-core" cx="${cx}" cy="${(top - 11).toFixed(1)}" rx="5" ry="8"/>` +
+					`<path class="julafton-core" transform="translate(${cx} ${(top - 3).toFixed(1)})" d="M0 0C-7 -1 -7 -9 -2.5 -14C-0.5 -16.5 0.5 -19 0.5 -23C1.5 -19 3.5 -16.5 5 -13C8 -7 6 -1 0 0Z"/>` +
 					`</g>`
 			);
 		});
@@ -173,9 +186,51 @@ Module.register("MMM-Julafton", {
 			`<stop offset="0%" stop-color="var(--jul-flame)" stop-opacity="0.95"/>` +
 			`<stop offset="45%" stop-color="var(--jul-gold)" stop-opacity="0.45"/>` +
 			`<stop offset="100%" stop-color="var(--jul-gold)" stop-opacity="0"/>` +
-			`</radialGradient></defs>${parts.join("")}</svg>`;
+			`</radialGradient>${defs.join("")}</defs>${parts.join("")}</svg>`;
 		if (this.config.animate && this.config.drips) this.startDrips(box);
 		return box;
+	},
+
+	/**
+	 * The wax that has already run: a slightly tilted cap that overhangs the
+	 * candle, fat lobes hanging from it — one off each side, one or two down
+	 * the front — and a small pool at the foot. Its shape is drawn from the
+	 * candle's own number and age, so it holds still through the day and has
+	 * run a little differently by the next morning.
+	 */
+	moltenWax(left, width, top, height, base, candle) {
+		let seed = (candle.index * 7919 + candle.daysLit * 104729) >>> 0;
+		const rnd = () => {
+			seed = (seed + 0x6d2b79f5) >>> 0;
+			let t = seed;
+			t = Math.imul(t ^ (t >>> 15), t | 1);
+			t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+			return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+		};
+		const right = left + width;
+		const tilt = rnd() < 0.5 ? 1 : -1;
+		const f = (n) => n.toFixed(1);
+		const out = [];
+
+		out.push(
+			`<path d="M${f(left - 2.5)} ${f(top - 1 - tilt)}L${f(right + 2.5)} ${f(top - 1 + tilt)}L${f(right + 2.5)} ${f(top + 6)}L${f(left - 2.5)} ${f(top + 6)}Z"/>`
+		);
+
+		// A lobe is a round-ended bar; the filter does the melting.
+		const longest = Math.max(8, height * 0.55);
+		const lobe = (x, w, len) => {
+			const l = Math.min(len, longest);
+			out.push(`<rect x="${f(x - w / 2)}" y="${f(top + 1)}" width="${f(w)}" height="${f(l)}" rx="${f(w / 2)}"/>`);
+		};
+		lobe(left + 0.5, 6.5, 9 + rnd() * 16);
+		lobe(right - 0.5, 6.5, 9 + rnd() * 16);
+		lobe(left + width * (0.3 + rnd() * 0.15), 6, 7 + rnd() * 10);
+		if (rnd() < 0.7) lobe(left + width * (0.6 + rnd() * 0.15), 5.5, 6 + rnd() * 22);
+
+		// What made it all the way down.
+		out.push(`<ellipse cx="${f(left + 1 + rnd() * 3)}" cy="${base - 1.5}" rx="${f(4 + rnd() * 3)}" ry="2.6"/>`);
+		out.push(`<ellipse cx="${f(right - 1 - rnd() * 3)}" cy="${base - 1.5}" rx="${f(4 + rnd() * 3)}" ry="2.6"/>`);
+		return out.join("");
 	},
 
 	/* ----------------------------------------------------------- the drips
@@ -189,7 +244,7 @@ Module.register("MMM-Julafton", {
 	startDrips(box) {
 		this.stopDrips();
 		if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-		box.querySelectorAll(".julafton-drips").forEach((layer) => this.scheduleDrip(layer, 1500 + Math.random() * 9000));
+		box.querySelectorAll(".julafton-molten").forEach((layer) => this.scheduleDrip(layer, 1500 + Math.random() * 9000));
 	},
 
 	stopDrips() {
@@ -202,8 +257,8 @@ Module.register("MMM-Julafton", {
 			this.dripTimers = this.dripTimers.filter((t) => t !== timer);
 			// Nothing is drawn while the page is hidden or the row is being
 			// swapped out, and a candle never carries more than three at once.
-			if (layer.isConnected && !document.hidden && layer.childElementCount < 3) this.drip(layer);
-			this.scheduleDrip(layer, 5000 + Math.random() * 14000);
+			if (layer.isConnected && !document.hidden && layer.querySelectorAll(".julafton-drip").length < 2) this.drip(layer);
+			this.scheduleDrip(layer, 8000 + Math.random() * 20000);
 		}, delay);
 		this.dripTimers.push(timer);
 	},
@@ -211,7 +266,7 @@ Module.register("MMM-Julafton", {
 	drip(layer) {
 		if (typeof layer.animate !== "function") return;
 		const NS = "http://www.w3.org/2000/svg";
-		const R = 3; // the bead's radius
+		const R = 3.3; // the bead's radius
 		const left = Number(layer.dataset.left);
 		const width = Number(layer.dataset.width);
 		const top = Number(layer.dataset.top);
@@ -219,39 +274,36 @@ Module.register("MMM-Julafton", {
 
 		// Anywhere across the candle. Near an edge the bead hangs over the
 		// side, which is where it shows best against the dark.
-		const x = left + 1 + Math.random() * (width - 2);
+		const x = left + Math.random() * width;
 		// Most drips set partway down; a few make it to the holder.
 		const reach = 0.25 + 0.75 * Math.pow(Math.random(), 1.4);
-		// The bead starts with its tip at the rim, and the trail covers the
-		// stretch from the rim down to the bead's middle.
-		const lead = R * 2.1;
+		// The bead gathers inside the cap and the trail ties it back there,
+		// so the filter draws the two as one drip pulling out of the cap.
+		const lead = 3;
 		const y0 = top + 0.5 + lead;
-		const run = Math.max(8, (height - lead - R - 1.5) * reach);
+		const run = Math.max(10, (height - lead - R - 1.5) * reach);
 
 		const g = document.createElementNS(NS, "g");
 		g.setAttribute("class", "julafton-drip");
 
 		const trail = document.createElementNS(NS, "rect");
 		trail.setAttribute("class", "julafton-drip-trail");
-		trail.setAttribute("x", (x - 1.3).toFixed(2));
+		trail.setAttribute("x", (x - 2.2).toFixed(2));
 		trail.setAttribute("y", (top + 0.5).toFixed(2));
-		trail.setAttribute("width", "2.6");
+		trail.setAttribute("width", "4.4");
 		trail.setAttribute("height", (lead + run).toFixed(2));
 
-		// A teardrop: pointed where it trails off, round where it leads.
-		const bead = document.createElementNS(NS, "path");
+		// A fat round bead leading a thinner trail.
+		const bead = document.createElementNS(NS, "circle");
 		bead.setAttribute("class", "julafton-drip-bead");
-		bead.setAttribute(
-			"d",
-			`M0 ${-R * 2.1}C${R * 0.35} ${-R * 1.2} ${R} ${-R * 0.6} ${R} 0A${R} ${R} 0 1 1 ${-R} 0C${-R} ${-R * 0.6} ${-R * 0.35} ${-R * 1.2} 0 ${-R * 2.1}Z`
-		);
+		bead.setAttribute("r", String(R));
 		g.append(trail, bead);
 		layer.appendChild(g);
 
 		// The path down: the bead swells at the rim, then runs in two to four
 		// stretches with a hesitation between them, slowing as it cools.
 		const steps = [
-			{ at: 0, p: 0, size: 0.2 },
+			{ at: 0, p: 0, size: 0.5 },
 			{ at: 0.14, p: 0, size: 1 }
 		];
 		const stretches = 2 + Math.floor(Math.random() * 3);
@@ -262,13 +314,13 @@ Module.register("MMM-Julafton", {
 			const span = (1 - at) / (stretches - i + 1);
 			at = last ? 1 : at + span * (0.75 + Math.random() * 0.35);
 			p = last ? 1 : p + ((1 - p) / (stretches - i + 1)) * (0.8 + Math.random() * 0.7);
-			steps.push({ at, p, size: 1 - 0.3 * p });
+			steps.push({ at, p, size: 1 - 0.12 * p });
 			if (!last) {
 				// The hesitation: almost still, for a moment.
 				const pause = Math.min(0.06, (1 - at) / 3);
 				at += pause;
 				p += (1 - p) * 0.02;
-				steps.push({ at, p, size: 1 - 0.3 * p });
+				steps.push({ at, p, size: 1 - 0.12 * p });
 			}
 		}
 
@@ -291,9 +343,9 @@ Module.register("MMM-Julafton", {
 			timing
 		);
 
-		// Set wax stays a while, then cools into the candle it ran down.
-		const rest = 9000 + Math.random() * 12000;
-		const cool = 7000;
+		// Set wax stays a good while, then thins away as the filter loses it.
+		const rest = 25000 + Math.random() * 30000;
+		const cool = 9000;
 		const life = duration + rest + cool;
 		const fade = g.animate([{ opacity: 1 }, { opacity: 1, offset: (duration + rest) / life }, { opacity: 0 }], {
 			duration: life,
