@@ -234,11 +234,20 @@ Module.register("MMM-Julafton", {
 
 	/* --------------------------------------------------------- the flutter
 	 * The flames already drift slowly on their own clocks. On top of that,
-	 * now and then a draught goes by: one flame leans over, shrinks and
-	 * dims for a moment and swings back, and about half the time it catches
-	 * the candles next to it a beat later, a little less each. When, which
-	 * candle, which way and how hard are all random, so it is something you
-	 * catch out of the corner of your eye.
+	 * now and then a draught goes by, and it is never quite the same one:
+	 *
+	 *   gust     a flame leans over, shrinks and dims, swings back past
+	 *            upright and settles — sometimes after a small wind-up
+	 *            the other way
+	 *   shudder  a quick, small tremble, hardly more than a flinch
+	 *   sway     a long, steady lean that holds while the draught lasts
+	 *            and then eases back
+	 *   gutter   it ducks almost out, and pops back a little taller
+	 *
+	 * Which one, which candle it starts at, which way it blows and how hard
+	 * are all random, and about half the time it catches the candles next to
+	 * it a beat later, a little less each — so it is something you catch out
+	 * of the corner of your eye, not a pattern you can learn.
 	 */
 
 	startFlutter(box) {
@@ -263,39 +272,68 @@ Module.register("MMM-Julafton", {
 		const flames = Array.from(box.querySelectorAll(".julafton-flame"));
 		if (flames.length === 0) return;
 		const from = Math.floor(Math.random() * flames.length);
+		const roll = Math.random();
+		const variant = roll < 0.3 ? "gust" : roll < 0.6 ? "shudder" : roll < 0.8 ? "sway" : "gutter";
+		// A shudder is small whatever happens; the others are hard now and then.
 		const strength = Math.random() < 0.35 ? 1 : 0.55 + Math.random() * 0.2;
 		const spread = Math.random() < 0.5;
 		const dir = Math.random() < 0.5 ? -1 : 1;
 		flames.forEach((flame, i) => {
 			const away = Math.abs(i - from);
 			if (away > 0 && !spread) return;
-			this.flutterFlame(flame, strength * Math.pow(0.7, away), dir, away * 140);
+			this.flutterFlame(flame, strength * Math.pow(0.7, away), dir, away * 140, variant);
 		});
 	},
 
-	/** One flame's share of a draught: strength 0..1, dir -1 or 1. */
-	flutterFlame(flame, strength, dir, delay) {
+	/**
+	 * One flame's share of a draught: `strength` 0..1, `dir` -1 or 1, and
+	 * which of the four it is. Everything is added on top of the slow
+	 * flicker, so the two never fight.
+	 */
+	flutterFlame(flame, strength, dir, delay, variant) {
 		if (typeof flame.animate !== "function") return;
-		const s = strength;
-		const lean = (8 + Math.random() * 6) * s;
-		const duration = 700 + Math.random() * 800;
-		// Added on top of the slow flicker, so the two never fight.
-		flame.animate(
-			[
-				{ offset: 0.18, transform: `translateX(${(dir * 2.6 * s).toFixed(2)}px) rotate(${(dir * lean).toFixed(1)}deg) scale(${(1 - 0.1 * s).toFixed(2)}, ${(1 - 0.18 * s).toFixed(2)})`, easing: "ease-in-out" },
-				{ offset: 0.42, transform: `translateX(${(-dir * 1.0 * s).toFixed(2)}px) rotate(${(-dir * lean * 0.55).toFixed(1)}deg) scale(${(1 - 0.05 * s).toFixed(2)}, ${(1 - 0.09 * s).toFixed(2)})`, easing: "ease-in-out" },
-				{ offset: 0.68, transform: `translateX(${(dir * 0.4 * s).toFixed(2)}px) rotate(${(dir * lean * 0.25).toFixed(1)}deg)`, easing: "ease-in-out" }
-			],
-			{ duration, delay, composite: "add" }
-		);
-		// The glow dips with it and comes back to wherever the flicker is.
-		flame.animate(
-			[
-				{ offset: 0.2, opacity: 1 - 0.45 * s, easing: "ease-in-out" },
-				{ offset: 0.5, opacity: 1 - 0.18 * s, easing: "ease-in-out" }
-			],
-			{ duration, delay }
-		);
+		// The gutter is dramatic enough without going all the way out.
+		const s = variant === "gutter" ? Math.min(strength, 0.85) : strength;
+		const r = Math.random;
+		// transform and glow at a point in the animation
+		const at = (offset, x, rot, sx, sy) => ({
+			offset,
+			easing: "ease-in-out",
+			transform: `translateX(${(dir * x * s).toFixed(2)}px) rotate(${(dir * rot * s).toFixed(1)}deg) scale(${(1 - sx * s).toFixed(3)}, ${(1 - sy * s).toFixed(3)})`
+		});
+		const glow = (pairs) => pairs.map(([offset, dim]) => ({ offset, easing: "ease-in-out", opacity: 1 - dim * s }));
+		let move;
+		let dim;
+		let duration;
+
+		if (variant === "shudder") {
+			// Five quick swings, each smaller than the last.
+			duration = 450 + r() * 300;
+			const amp = 3 + r() * 2;
+			move = [1, -0.9, 0.7, -0.5, 0.3].map((k, n) => at(0.12 + n * 0.16, 1.2 * k, amp * k, 0.03, 0.07));
+			dim = glow([[0.15, 0.22], [0.55, 0.1]]);
+		} else if (variant === "sway") {
+			// Leans over and stays there, shifting a little, then eases back.
+			duration = 1900 + r() * 900;
+			const lean = 9 + r() * 5;
+			move = [at(0.2, 3, lean, 0.06, 0.14), at(0.38, 3.3, lean * 1.05, 0.06, 0.15), at(0.58, 2.6, lean * 0.8, 0.05, 0.12), at(0.82, 0.8, lean * 0.2, 0, 0.03)];
+			dim = glow([[0.2, 0.3], [0.6, 0.25], [0.85, 0.05]]);
+		} else if (variant === "gutter") {
+			// Ducks nearly out, half recovers, then pops back a little taller.
+			duration = 900 + r() * 500;
+			move = [at(0.18, 0.8, 3, 0.3, 0.55), at(0.4, 0.4, 1.5, 0.2, 0.35), at(0.62, 0, -2, -0.08, -0.14), at(0.8, 0, 0, 0, 0)];
+			dim = glow([[0.18, 0.75], [0.4, 0.5], [0.62, 0], [0.8, 0.08]]);
+		} else {
+			// A gust: over, back past upright, settle — with a wind-up half the time.
+			duration = 700 + r() * 800;
+			const lean = 8 + r() * 6;
+			const windUp = r() < 0.5;
+			move = [at(0.18, 2.6, lean, 0.1, 0.18), at(0.42, -1.0, -lean * 0.55, 0.05, 0.09), at(0.68, 0.4, lean * 0.25, 0, 0)];
+			if (windUp) move.unshift(at(0.06, -1.0, -lean * 0.3, 0.02, 0.04));
+			dim = glow([[0.2, 0.45], [0.5, 0.18]]);
+		}
+		flame.animate(move, { duration, delay, composite: "add" });
+		flame.animate(dim, { duration, delay });
 	},
 
 	/**
