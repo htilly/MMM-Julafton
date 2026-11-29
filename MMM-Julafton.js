@@ -128,8 +128,14 @@ Module.register("MMM-Julafton", {
 		row.appendChild(text);
 
 		if (this.config.showStar) {
-			const fireworks = view.state === "nyarsafton";
-			row.appendChild(summer ? this.renderSun(view.pole.dressed) : fireworks ? this.renderFireworks() : this.renderStar());
+			if (view.state === "nyarsafton") {
+				// An empty slot keeps the count in the middle; the fireworks are
+				// a layer over the whole row.
+				row.appendChild(this.el("div", "julafton-star"));
+				row.appendChild(this.renderFireworks());
+			} else {
+				row.appendChild(summer ? this.renderSun(view.pole.dressed) : this.renderStar());
+			}
 		}
 
 		root.appendChild(row);
@@ -594,26 +600,52 @@ Module.register("MMM-Julafton", {
 	},
 
 	/* ------------------------------------------------------- the fireworks
-	 * Nyårsafton only, where the star hangs the rest of December. Rockets
-	 * go up one after another and burst: where, how big, what colour and
-	 * when are random. Without animation there are three bursts standing
+	 * Nyårsafton only. A layer over the whole row, behind the type: rockets
+	 * go up one after another and burst, and where, how big, what colour and
+	 * when are random. Sizes follow the height of the row, so it looks the
+	 * same at any scale. Without animation there are a few bursts standing
 	 * still, so the day still looks like the day.
 	 */
 
 	renderFireworks() {
-		const box = this.el("div", "julafton-star julafton-fireworks");
-		box.innerHTML = `<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"></svg>`;
-		const svg = box.firstChild;
+		const layer = this.el("div", "julafton-fireworks");
+		layer.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"></svg>`;
+		const svg = layer.firstChild;
 		const still = !this.config.animate || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+		// getDom runs before the row is on the page, and the layer can only be
+		// measured once it is.
+		let tries = 0;
+		const whenOnPage = (fn) => {
+			if (layer.isConnected && layer.clientWidth > 0) fn();
+			else if (++tries < 120) requestAnimationFrame(() => whenOnPage(fn));
+		};
+
 		if (still) {
-			svg.appendChild(this.burst(52, 62, 40, 0));
-			svg.appendChild(this.burst(112, 44, 30, 3));
-			svg.appendChild(this.burst(104, 112, 34, 1));
+			whenOnPage(() => {
+				const { w, h } = this.fireworksSize(layer);
+				[
+					[0.1, 0.5, 0.34, 0],
+					[0.24, 0.4, 0.28, 2],
+					[0.4, 0.55, 0.3, 3],
+					[0.62, 0.42, 0.3, 1],
+					[0.78, 0.55, 0.34, 4],
+					[0.91, 0.4, 0.28, 0]
+				].forEach(([x, y, size, colour]) => svg.appendChild(this.burst(w * x, h * y, h * size, colour)));
+			});
 		} else {
-			this.fireworksBox = box;
-			this.startFireworks(box);
+			this.fireworksBox = layer;
+			whenOnPage(() => this.startFireworks(layer));
 		}
-		return box;
+		return layer;
+	},
+
+	/** The layer's size in pixels; the drawing is in the same units. */
+	fireworksSize(layer) {
+		const w = layer.clientWidth;
+		const h = layer.clientHeight;
+		layer.firstChild.setAttribute("viewBox", `0 0 ${w} ${h}`);
+		return { w, h };
 	},
 
 	/** One burst: rays out from a point, every other one a little shorter. */
@@ -636,21 +668,21 @@ Module.register("MMM-Julafton", {
 			const spark = document.createElementNS(NS, "circle");
 			spark.setAttribute("cx", (size * 1.12 * Math.cos(a + 0.26)).toFixed(1));
 			spark.setAttribute("cy", (size * 1.12 * Math.sin(a + 0.26)).toFixed(1));
-			spark.setAttribute("r", "1.6");
+			spark.setAttribute("r", (size * 0.04 + 0.8).toFixed(1));
 			g.appendChild(spark);
 		}
 		return g;
 	},
 
-	startFireworks(box) {
+	startFireworks(layer) {
 		this.stopFireworks();
-		const svg = box.querySelector("svg");
+		const svg = layer.querySelector("svg");
 		if (!svg || typeof svg.animate !== "function") return;
 		const next = (delay) => {
 			this.fireworksTimer = setTimeout(() => {
-				if (box.isConnected && !document.hidden && svg.childElementCount < 8) this.launch(svg);
+				if (layer.isConnected && !document.hidden && svg.childElementCount < 12) this.launch(layer, svg);
 				// Mostly one at a time, now and then two close together.
-				next(Math.random() < 0.3 ? 200 + Math.random() * 300 : 500 + Math.random() * 1100);
+				next(Math.random() < 0.3 ? 150 + Math.random() * 250 : 400 + Math.random() * 900);
 			}, delay);
 		};
 		next(300);
@@ -661,11 +693,13 @@ Module.register("MMM-Julafton", {
 		this.fireworksTimer = null;
 	},
 
-	launch(svg) {
+	launch(layer, svg) {
 		const NS = "http://www.w3.org/2000/svg";
-		const x = 22 + Math.random() * 116;
-		const y = 26 + Math.random() * 70;
-		const size = 22 + Math.random() * 22;
+		const { w, h } = this.fireworksSize(layer);
+		if (!w || !h) return;
+		const x = w * (0.05 + Math.random() * 0.9);
+		const y = h * (0.35 + Math.random() * 0.25);
+		const size = h * (0.22 + Math.random() * 0.18);
 		const colour = Math.floor(Math.random() * 5);
 		const rise = 500 + Math.random() * 300;
 
@@ -675,12 +709,11 @@ Module.register("MMM-Julafton", {
 		rocket.setAttribute("x1", x.toFixed(1));
 		rocket.setAttribute("x2", x.toFixed(1));
 		rocket.setAttribute("y1", "0");
-		rocket.setAttribute("y2", "12");
+		rocket.setAttribute("y2", (h * 0.09).toFixed(1));
 		svg.appendChild(rocket);
-		const from = 158 - y;
 		const up = rocket.animate(
 			[
-				{ transform: `translateY(${(y + from).toFixed(1)}px)`, opacity: 0.9 },
+				{ transform: `translateY(${h.toFixed(1)}px)`, opacity: 0.9 },
 				{ transform: `translateY(${y.toFixed(1)}px)`, opacity: 0.5 }
 			],
 			{ duration: rise, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)", fill: "forwards" }
@@ -699,7 +732,7 @@ Module.register("MMM-Julafton", {
 				[
 					{ transform: "translateY(0) scale(0.08)", opacity: 1, easing: "cubic-bezier(0.1, 0.8, 0.3, 1)" },
 					{ transform: "translateY(0) scale(1)", opacity: 1, offset: 0.35, easing: "ease-in" },
-					{ transform: "translateY(7px) scale(1.08)", opacity: 0 }
+					{ transform: `translateY(${(h * 0.05).toFixed(1)}px) scale(1.08)`, opacity: 0 }
 				],
 				{ duration: life, fill: "forwards" }
 			);

@@ -36,6 +36,7 @@
  * candles and floats in the middle of its share — so the count sits on the
  * middle of the row and stays there when the candles are not drawn. */
 .julafton-row {
+	position: relative;
 	display: flex;
 	align-items: center;
 	gap: calc(clamp(1.2rem, 3vw, 2.4rem) * var(--jul-scale));
@@ -43,6 +44,8 @@
 }
 
 .julafton-text {
+	position: relative;
+	z-index: 1;
 	flex: 1 1 auto;
 	min-width: 0;
 	text-align: center;
@@ -215,13 +218,41 @@
 	fill: var(--jul-flame);
 }
 
+/* A layer over the whole row, behind the type. The two ends and the text
+ * sit above it, and nothing in it can be clicked. */
+.julafton-fireworks {
+	position: absolute;
+	inset: 0;
+	z-index: 0;
+	opacity: 0.75;
+	pointer-events: none;
+}
+
+/* The type stays readable over the bursts: a dark glow around it. The
+ * clock and the star's slot sit above the layer as well. */
+.julafton--nyarsafton .julafton-text {
+	text-shadow:
+		0 0 0.3em #000,
+		0 0 0.6em #000,
+		0 0 1.1em #000;
+}
+
+.julafton-candles,
+.julafton-star {
+	position: relative;
+	z-index: 1;
+}
+
 .julafton-fireworks svg {
+	display: block;
 	width: 100%;
+	height: 100%;
+	overflow: visible;
 }
 
 .julafton-burst,
 .julafton-rocket {
-	stroke-width: 2.6;
+	stroke-width: 2.4;
 	stroke-linecap: round;
 }
 
