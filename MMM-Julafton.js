@@ -20,6 +20,9 @@ Module.register("MMM-Julafton", {
 		animate: true,
 		// Melted wax that now and then runs down a burning candle. Needs animate.
 		drips: true,
+		// Now and then a draught makes the flames lean over and gutter for a
+		// moment. Needs animate.
+		flutter: true,
 		// At this many days to julafton the full row appears; before that the
 		// module shows one dim line instead. See computeView in julafton-core.js.
 		wakeUpDays: 60,
@@ -67,11 +70,15 @@ Module.register("MMM-Julafton", {
 	// A hidden module should not keep timers running for wax nobody sees.
 	suspend() {
 		this.stopDrips();
+		this.stopFlutter();
 		this.stopFireworks();
 	},
 
 	resume() {
-		if (this.candleBox && this.candleBox.isConnected) this.startDrips(this.candleBox);
+		if (this.candleBox && this.candleBox.isConnected) {
+			this.startDrips(this.candleBox);
+			this.startFlutter(this.candleBox);
+		}
 		if (this.fireworksBox && this.fireworksBox.isConnected) this.startFireworks(this.fireworksBox);
 	},
 
@@ -98,6 +105,7 @@ Module.register("MMM-Julafton", {
 		const summer = view.season === "midsommar";
 		// A new row is being drawn: nothing from the old one keeps running.
 		this.stopDrips();
+		this.stopFlutter();
 		this.stopFireworks();
 		this.candleBox = null;
 		this.fireworksBox = null;
@@ -166,6 +174,7 @@ Module.register("MMM-Julafton", {
 
 		const box = this.el("div", "julafton-candles");
 		this.stopDrips();
+		this.stopFlutter();
 		this.candleBox = box;
 		if (candles.length === 0) return box;
 
@@ -219,7 +228,74 @@ Module.register("MMM-Julafton", {
 			`<stop offset="100%" stop-color="var(--jul-gold)" stop-opacity="0"/>` +
 			`</radialGradient>${defs.join("")}</defs>${parts.join("")}</svg>`;
 		if (this.config.animate && this.config.drips) this.startDrips(box);
+		if (this.config.animate && this.config.flutter) this.startFlutter(box);
 		return box;
+	},
+
+	/* --------------------------------------------------------- the flutter
+	 * The flames already drift slowly on their own clocks. On top of that,
+	 * now and then a draught goes by: one flame leans over, shrinks and
+	 * dims for a moment and swings back, and about half the time it catches
+	 * the candles next to it a beat later, a little less each. When, which
+	 * candle, which way and how hard are all random, so it is something you
+	 * catch out of the corner of your eye.
+	 */
+
+	startFlutter(box) {
+		this.stopFlutter();
+		if (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+		const next = (delay) => {
+			this.flutterTimer = setTimeout(() => {
+				if (box.isConnected && !document.hidden) this.draught(box);
+				next(3000 + Math.random() * 10000);
+			}, delay);
+		};
+		next(1500 + Math.random() * 5000);
+	},
+
+	stopFlutter() {
+		clearTimeout(this.flutterTimer);
+		this.flutterTimer = null;
+	},
+
+	/** One draught across the candles in `box`. */
+	draught(box) {
+		const flames = Array.from(box.querySelectorAll(".julafton-flame"));
+		if (flames.length === 0) return;
+		const from = Math.floor(Math.random() * flames.length);
+		const strength = Math.random() < 0.35 ? 1 : 0.55 + Math.random() * 0.2;
+		const spread = Math.random() < 0.5;
+		const dir = Math.random() < 0.5 ? -1 : 1;
+		flames.forEach((flame, i) => {
+			const away = Math.abs(i - from);
+			if (away > 0 && !spread) return;
+			this.flutterFlame(flame, strength * Math.pow(0.7, away), dir, away * 140);
+		});
+	},
+
+	/** One flame's share of a draught: strength 0..1, dir -1 or 1. */
+	flutterFlame(flame, strength, dir, delay) {
+		if (typeof flame.animate !== "function") return;
+		const s = strength;
+		const lean = (8 + Math.random() * 6) * s;
+		const duration = 700 + Math.random() * 800;
+		// Added on top of the slow flicker, so the two never fight.
+		flame.animate(
+			[
+				{ offset: 0.18, transform: `translateX(${(dir * 2.6 * s).toFixed(2)}px) rotate(${(dir * lean).toFixed(1)}deg) scale(${(1 - 0.1 * s).toFixed(2)}, ${(1 - 0.18 * s).toFixed(2)})`, easing: "ease-in-out" },
+				{ offset: 0.42, transform: `translateX(${(-dir * 1.0 * s).toFixed(2)}px) rotate(${(-dir * lean * 0.55).toFixed(1)}deg) scale(${(1 - 0.05 * s).toFixed(2)}, ${(1 - 0.09 * s).toFixed(2)})`, easing: "ease-in-out" },
+				{ offset: 0.68, transform: `translateX(${(dir * 0.4 * s).toFixed(2)}px) rotate(${(dir * lean * 0.25).toFixed(1)}deg)`, easing: "ease-in-out" }
+			],
+			{ duration, delay, composite: "add" }
+		);
+		// The glow dips with it and comes back to wherever the flicker is.
+		flame.animate(
+			[
+				{ offset: 0.2, opacity: 1 - 0.45 * s, easing: "ease-in-out" },
+				{ offset: 0.5, opacity: 1 - 0.18 * s, easing: "ease-in-out" }
+			],
+			{ duration, delay }
+		);
 	},
 
 	/**
