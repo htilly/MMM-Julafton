@@ -26,11 +26,12 @@ Module.register("MMM-Julafton", {
 		// What the long stretch of the year looks like: "small" keeps a dim
 		// one-line countdown, "hidden" gives the space back to the mirror.
 		quietMode: "small",
-		// Midsommar: from midsommarWakeUpDays before midsommarafton the row
-		// counts down to it instead, with a midsommarstång that is dressed
-		// as the eve comes closer, and a sun where the star is.
+		// Midsommar: once the new year is a week old the row counts down to
+		// midsommar, with a midsommarstång that gets something new every
+		// week, and a sun where the star is. midsommarWakeUpDays is how many
+		// days before midsommarafton that starts; null means 8 January.
 		midsommar: true,
-		midsommarWakeUpDays: 60,
+		midsommarWakeUpDays: null,
 		// Shrinks the whole row — candles, type and star together — for a
 		// mirror with no full-height band to spare. 1 is the design size.
 		scale: 1,
@@ -366,9 +367,9 @@ Module.register("MMM-Julafton", {
 
 	/* ------------------------------------------------------------ the pole
 	 * The midsommarstång, drawn in the candles' box. It does the candles'
-	 * job: bare when the countdown wakes, then dressed layer by layer —
-	 * leaves up the pole, leaves along the crossbar, the two rings, flowers,
-	 * and ribbons on the day — so how close midsommar is can be read off it.
+	 * job: bare when the countdown wakes, then dressed a step a week —
+	 * leaves up the pole, leaves along the crossbar, garlands from the top,
+	 * the two rings, flowers, and ribbons on the day — so how close midsommar is can be read off it.
 	 * What is on the pole on a given day is decided by poleModel in the
 	 * core; this only draws it.
 	 */
@@ -397,26 +398,39 @@ Module.register("MMM-Julafton", {
 		parts.push(`<rect class="julafton-wood" x="${X - HALF}" y="${BAR - 2}" width="${HALF * 2}" height="4" rx="2"/>`);
 
 		// Leaves wound up the pole, from the foot.
-		const UP = 26;
-		const up = Math.round(pole.leaves * UP);
-		for (let i = 0; i < up; i++) {
+		const UP = JulaftonCore.POLE.leaves;
+		for (let i = 0; i < pole.leaves; i++) {
 			const y = FOOT - 5 - (i * (FOOT - TOP - 8)) / (UP - 1);
 			const side = i % 2 === 0 ? 1 : -1;
 			parts.push(leaf(X + side * 3.4, y, side * -38, i % 3 === 0));
 		}
 
 		// Then out along the crossbar, from the middle.
-		const OUT = 9;
-		const out = Math.round(pole.crossbar * OUT);
-		for (let i = 0; i < out; i++) {
+		const OUT = JulaftonCore.POLE.crossbar;
+		for (let i = 0; i < pole.crossbar; i++) {
 			const dx = 7 + (i * (HALF - 9)) / (OUT - 1);
 			const tip = i % 2 === 0 ? -1 : 1;
 			parts.push(leaf(X + dx, BAR + tip * 1.6, tip * 28, i % 3 === 1));
 			parts.push(leaf(X - dx, BAR + tip * 1.6, tip * -28, i % 3 === 1));
 		}
 
+		// Then two garlands, from the top of the pole down to the ends of
+		// the crossbar: the lines go up first and the leaves follow them down.
+		if (pole.garland > 0) {
+			const DOWN = JulaftonCore.POLE.garland;
+			const x1 = HALF - 1;
+			const y0 = TOP + 5;
+			[-1, 1].forEach((side) => {
+				parts.push(`<line class="julafton-line" x1="${X}" y1="${y0}" x2="${X + side * x1}" y2="${BAR}"/>`);
+				for (let i = 0; i < pole.garland; i++) {
+					const t = (i + 1) / (DOWN + 1);
+					parts.push(leaf(X + side * x1 * t, y0 + (BAR - y0) * t, side * 38 + (i % 2 === 0 ? 55 : -55) * side, i % 2 === 1));
+				}
+			});
+		}
+
 		// The rings, hung from the ends of the crossbar: left first.
-		const ringFlowers = Math.round(pole.flowers * 3);
+		const ringFlowers = Math.round((pole.flowers / JulaftonCore.POLE.flowers) * 3);
 		[-1, 1].slice(0, pole.wreaths).forEach((side, n) => {
 			const cx = X + side * (HALF - 8);
 			const ring = [];
@@ -455,7 +469,7 @@ Module.register("MMM-Julafton", {
 			[X - 5, TOP + 6],
 			[X + 5, TOP + 6]
 		];
-		spots.slice(0, Math.round(pole.flowers * spots.length)).forEach(([x, y], k) => parts.push(flower(x, y, k)));
+		spots.slice(0, pole.flowers).forEach(([x, y], k) => parts.push(flower(x, y, k)));
 
 		box.innerHTML = `<svg viewBox="0 0 196 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${parts.join("")}</svg>`;
 		return box;

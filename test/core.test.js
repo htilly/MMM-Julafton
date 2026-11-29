@@ -91,12 +91,12 @@ test("when julafton is also fourth advent, it says so", () => {
 	assert.equal(v.candles.filter((c) => c.lit).length, 4);
 });
 
-test("between julafton and new year the count rolls over to next year", () => {
+test("between julafton and new year it counts down to nyårsafton", () => {
 	const christmasDay = C.computeView("2026-12-25");
 	assert.equal(christmasDay.state, "after");
-	assert.equal(christmasDay.target, "2027-12-24");
-	assert.equal(christmasDay.days, 364);
-	assert.equal(christmasDay.line, "364 dagar till julafton");
+	assert.equal(christmasDay.target, "2026-12-31");
+	assert.equal(christmasDay.days, 6);
+	assert.equal(christmasDay.line, "6 dagar till nyårsafton");
 	assert.equal(christmasDay.adventLine, "God jul!");
 
 	// The candles belong to advent, and advent is over.
@@ -104,17 +104,28 @@ test("between julafton and new year the count rolls over to next year", () => {
 	assert.deepEqual(christmasDay.candles, []);
 
 	assert.equal(C.computeView("2026-12-28").adventLine, "God fortsättning!");
-	assert.equal(C.computeView("2026-12-31").adventLine, "Gott nytt år!");
-	assert.equal(C.computeView("2026-12-31").days, 358);
+	assert.equal(C.computeView("2026-12-30").line, "1 dag till nyårsafton");
+
+	const eve = C.computeView("2026-12-31");
+	assert.equal(eve.state, "nyarsafton");
+	assert.equal(eve.line, "Idag är det nyårsafton!");
+	assert.equal(eve.adventLine, "Gott nytt år!");
 });
 
-test("new year's day starts the long quiet stretch", () => {
-	const v = C.computeView("2027-01-01");
-	assert.equal(v.state, "quiet");
-	assert.equal(v.target, "2027-12-24");
-	assert.equal(v.line, "357 dagar till julafton");
-	assert.equal(v.adventLine, null);
-	assert.equal(v.showCandles, false);
+test("the new year gets a week of Gott nytt år, with or without midsommar", () => {
+	for (const options of [{}, { midsommar: false }]) {
+		for (const d of ["2027-01-01", "2027-01-04", "2027-01-07"]) {
+			const v = C.computeView(d, options);
+			assert.equal(v.state, "nyar", d);
+			assert.equal(v.line, "Gott nytt år!", d);
+			assert.equal(v.adventLine, null, d);
+			assert.equal(v.showCandles, false, d);
+		}
+	}
+	// Without midsommar, the long quiet stretch starts on 8 January.
+	const quiet = C.computeView("2027-01-08", { midsommar: false });
+	assert.equal(quiet.state, "quiet");
+	assert.equal(quiet.line, "350 dagar till julafton");
 });
 
 test("in August it is quiet; in late October it wakes up", () => {
@@ -130,7 +141,7 @@ test("in August it is quiet; in late October it wakes up", () => {
 test("wakeUpDays is configurable, and the day it names is already awake", () => {
 	assert.equal(C.computeView("2026-11-27", { wakeUpDays: 27 }).state, "countdown");
 	assert.equal(C.computeView("2026-11-27", { wakeUpDays: 26 }).state, "quiet");
-	assert.equal(C.computeView("2026-03-01", { wakeUpDays: 400 }).state, "countdown");
+	assert.equal(C.computeView("2026-03-01", { wakeUpDays: 400, midsommar: false }).state, "countdown");
 	assert.equal(C.computeView("2026-12-23", { wakeUpDays: 0 }).state, "quiet");
 });
 
@@ -226,12 +237,12 @@ test("every day of twenty years produces a sane view", () => {
 		states.add(v.state);
 		assert.ok(typeof v.line === "string" && v.line.length > 0, d);
 		assert.ok(v.days >= 0, d);
-		assert.ok(v.target > d || v.state === "julafton" || v.state === "midsommar", d);
+		assert.ok(v.target > d || ["julafton", "midsommar", "nyarsafton", "nyar"].includes(v.state), d);
 		assert.equal(v.pole !== null, v.season === "midsommar", d);
 		assert.equal(v.candles.length, v.showCandles ? 4 : 0, d);
 		if (v.state === "countdown") assert.equal(v.days, C.diffDays(d, `${d.slice(0, 4)}-12-24`));
 	}
-	assert.deepEqual([...states].sort(), ["after", "countdown", "julafton", "midsommar", "midsommar-countdown", "quiet"]);
+	assert.deepEqual([...states].sort(), ["after", "countdown", "julafton", "midsommar", "midsommar-countdown", "nyar", "nyarsafton", "quiet"]);
 });
 
 /* -------------------------------------------------------------- midsommar */
@@ -247,23 +258,30 @@ test("midsommarafton is the Friday on 19–25 June", () => {
 	assert.equal(C.midsommaraftonOf(2028), "2028-06-23");
 });
 
-test("the midsommar countdown wakes 60 days out and names the eve", () => {
+test("the midsommar countdown starts on 8 January and names the eve", () => {
 	// Midsommarafton 2027 is 25 June.
-	assert.equal(C.computeView("2027-04-25").state, "quiet");
-	const first = C.computeView("2027-04-26");
+	assert.equal(C.computeView("2027-01-07").state, "nyar");
+	const first = C.computeView("2027-01-08");
 	assert.equal(first.state, "midsommar-countdown");
 	assert.equal(first.season, "midsommar");
-	assert.equal(first.days, 60);
-	assert.equal(first.line, "60 dagar till midsommar");
-	assert.equal(first.pole.dressed, 0);
-	assert.equal(C.computeView("2027-05-26", { midsommarWakeUpDays: 30 }).pole.dressed, 0);
+	assert.equal(first.days, 168);
+	assert.equal(first.line, "168 dagar till midsommar");
 	assert.equal(first.adventLine, "Midsommarafton är fredag 25 juni");
 	assert.equal(first.showCandles, false);
+	assert.equal(first.pole.dressed, 0);
 
 	assert.equal(C.computeView("2027-06-19").adventLine, "Midsommarafton är på fredag");
 	const dayBefore = C.computeView("2027-06-24");
 	assert.equal(dayBefore.line, "1 dag till midsommar");
 	assert.equal(dayBefore.adventLine, "Midsommarafton är i morgon");
+});
+
+test("midsommarWakeUpDays overrides the 8 January start", () => {
+	assert.equal(C.computeView("2027-04-25", { midsommarWakeUpDays: 60 }).state, "quiet");
+	const first = C.computeView("2027-04-26", { midsommarWakeUpDays: 60 });
+	assert.equal(first.line, "60 dagar till midsommar");
+	assert.equal(first.pole.dressed, 0);
+	assert.equal(C.computeView("2027-06-25", { midsommarWakeUpDays: 60 }).pole.dressed, 1);
 });
 
 test("the eve and midsommardagen have no number, and then it is over", () => {
@@ -286,22 +304,44 @@ test("the eve and midsommardagen have no number, and then it is over", () => {
 });
 
 test("the pole is dressed in order and never undressed", () => {
-	const bare = C.poleModel(60, 60);
-	assert.deepEqual(bare, { dressed: 0, leaves: 0, crossbar: 0, wreaths: 0, flowers: 0, ribbons: false });
+	const PARTS = ["leaves", "crossbar", "garland", "wreaths", "flowers"];
+	const bare = C.poleModel(168, 168);
+	assert.equal(bare.dressed, 0);
+	for (const k of PARTS) assert.equal(bare[k], 0, k);
 
 	let prev = bare;
-	for (let days = 59; days >= 0; days--) {
-		const p = C.poleModel(days, 60);
-		for (const k of ["dressed", "leaves", "crossbar", "wreaths", "flowers"]) assert.ok(p[k] >= prev[k], `${k} at ${days}`);
+	for (let days = 167; days >= 0; days--) {
+		const p = C.poleModel(days, 168);
+		for (const k of ["dressed", ...PARTS]) assert.ok(p[k] >= prev[k], `${k} at ${days}`);
 		// Each layer waits for the one before it.
-		if (p.crossbar > 0) assert.equal(p.leaves, 1, `crossbar before leaves at ${days}`);
-		if (p.wreaths > 0) assert.equal(p.crossbar, 1, `wreaths before crossbar at ${days}`);
+		if (p.crossbar > 0) assert.equal(p.leaves, C.POLE.leaves, `crossbar before leaves at ${days}`);
+		if (p.garland > 0) assert.equal(p.crossbar, C.POLE.crossbar, `garland before crossbar at ${days}`);
+		if (p.wreaths > 0) assert.equal(p.garland, C.POLE.garland, `wreaths before garland at ${days}`);
 		if (p.flowers > 0) assert.equal(p.wreaths, 2, `flowers before wreaths at ${days}`);
 		assert.equal(p.ribbons, days === 0);
 		prev = p;
 	}
-	assert.equal(prev.flowers, 1);
-	assert.equal(prev.wreaths, 2);
+	for (const k of PARTS) assert.equal(prev[k], C.POLE[k], k);
+});
+
+test("something new is on the pole every week, every year", () => {
+	const look = (p) => [p.leaves, p.crossbar, p.garland, p.wreaths, p.flowers, p.ribbons].join("/");
+	for (let y = 2024; y <= 2060; y++) {
+		const eve = C.midsommaraftonOf(y);
+		// Walk back from the eve a week at a time to 8 January.
+		let later = look(C.computeView(eve).pole);
+		let weeks = 0;
+		for (let d = C.addDays(eve, -7); d >= `${y}-01-08`; d = C.addDays(d, -7)) {
+			const pole = C.computeView(d).pole;
+			assert.notEqual(look(pole), later, `${d}: nothing new the week after`);
+			// And it holds still within the week.
+			assert.equal(look(C.computeView(C.addDays(d, 6)).pole), look(pole), `${d}: changed midweek`);
+			later = look(pole);
+			weeks++;
+		}
+		assert.ok(weeks >= 23, `${y}: ${weeks} weeks`);
+		assert.equal(C.computeView(`${y}-01-08`).pole.dressed, 0, `${y}: not bare on 8 January`);
+	}
 });
 
 test("midsommar can be switched off, and never touches the jul states", () => {

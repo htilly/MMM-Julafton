@@ -202,6 +202,12 @@
 	fill: var(--jul-leaf-light);
 }
 
+.julafton-line {
+	stroke: var(--jul-wood);
+	stroke-width: 1.4;
+	stroke-linecap: round;
+}
+
 .julafton-ring {
 	fill: none;
 	stroke: var(--jul-leaf);
