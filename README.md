@@ -78,7 +78,7 @@ One candle is lit per advent passed, so before first advent all four are dark an
 
 From the Sunday it is lit, a candle loses a seventh of its wax a week — about a pixel a day, invisible between one morning and the next and plain over a week. The rate is floored, so the first candle is still obviously a candle on julafton and the staircase always reads. The arithmetic is `candleHeight` in `julafton-core.js` and is covered by tests.
 
-A lit candle is drawn as a warm halo around a small bright flame. The flames drift slowly on their own clocks, and every few seconds, at random, a draught goes by — a gust, a shudder, a long lean or a near-gutter, in either direction and at any strength — often taking the neighbouring candles with it. On a dark screen behind glass it is the glow that reads as fire, and it survives the loss of fine detail.
+A lit candle is drawn as a warm halo around a small bright flame. The flames drift slowly on their own clocks, and every 13 to 23 seconds, at random, a draught goes by — a gust, a shudder, a long lean or a near-gutter, in either direction and at any strength — often taking the neighbouring candles with it. On a dark screen behind glass it is the glow that reads as fire, and it survives the loss of fine detail.
 
 A lit candle also wears its melted wax: a cap over the top that overhangs the sides, slim lobes hanging from it, and a little pooled at the foot, all a shade deeper than the candle (`--jul-molten`). Its shape comes from the candle's number and age, so it holds still through the day and has run a little differently by the next morning. With `drips` on, a new drip now and then pulls out of the cap and runs down.
 

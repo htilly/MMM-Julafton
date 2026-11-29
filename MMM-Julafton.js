@@ -256,10 +256,10 @@ Module.register("MMM-Julafton", {
 		const next = (delay) => {
 			this.flutterTimer = setTimeout(() => {
 				if (box.isConnected && !document.hidden) this.draught(box);
-				next(3000 + Math.random() * 10000);
+				next(13000 + Math.random() * 10000);
 			}, delay);
 		};
-		next(1500 + Math.random() * 5000);
+		next(4000 + Math.random() * 9000);
 	},
 
 	stopFlutter() {
