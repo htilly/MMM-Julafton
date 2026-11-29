@@ -17,7 +17,7 @@ There is no API and no network. Julafton is 24 December, first advent is the fou
 
 ## Screenshots
 
-![Four unlit advent candles, "27 dagar till julafton" in gold, "1:a advent på söndag" below it, and a seven-pointed star](docs/row.png)
+![Three lit advent candles with melted wax running down them and a fourth still dark, "11 dagar till julafton" in gold, "Idag är det 3:e advent" below it, and a seven-pointed star](docs/row.png)
 
 Every state, rendered by `preview.html` at the mirror's own width and typography:
 
