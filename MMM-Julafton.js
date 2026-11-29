@@ -367,8 +367,8 @@ Module.register("MMM-Julafton", {
 
 	/* ------------------------------------------------------------ the pole
 	 * The midsommarstång, drawn in the candles' box. It does the candles'
-	 * job: it goes up bare in the January snow and one more thing happens to
-	 * it every week until midsommarafton, so how close midsommar is can be
+	 * job: on 8 January there is only snow where it will stand, then the pole
+	 * is raised, and one more thing happens every week until midsommarafton, so how close midsommar is can be
 	 * read off it. Which steps are done on a given day is decided by
 	 * poleModel in the core (see POLE_STEPS there); this only draws them.
 	 */
@@ -424,20 +424,21 @@ Module.register("MMM-Julafton", {
 			].forEach(([x, up]) => parts.push(flower(x, FOOT - 1 - up, "white", 2.8)));
 		}
 
-		// The wood.
-		parts.push(`<rect class="julafton-wood" x="${X - 3.5}" y="${TOP}" width="7" height="${FOOT - TOP}" rx="3"/>`);
-		parts.push(`<rect class="julafton-wood" x="${X - HALF}" y="${BAR - 2.5}" width="${HALF * 2}" height="5" rx="2.5"/>`);
+		// The wood: first only the pole, then the crossbar. Until the thaw
+		// whatever is up has snow lying on it.
+		if (has("pole")) parts.push(`<rect class="julafton-wood" x="${X - 3.5}" y="${TOP}" width="7" height="${FOOT - TOP}" rx="3"/>`);
+		if (has("crossbar")) parts.push(`<rect class="julafton-wood" x="${X - HALF}" y="${BAR - 2.5}" width="${HALF * 2}" height="5" rx="2.5"/>`);
 		if (!has("thaw")) {
-			parts.push(`<rect class="julafton-snow" x="${X - HALF + 1}" y="${BAR - 6}" width="${HALF * 2 - 2}" height="4.5" rx="2.2"/>`);
-			parts.push(`<ellipse class="julafton-snow" cx="${X}" cy="${TOP + 0.5}" rx="5.5" ry="3.2"/>`);
+			if (has("crossbar")) parts.push(`<rect class="julafton-snow" x="${X - HALF + 1}" y="${BAR - 6}" width="${HALF * 2 - 2}" height="4.5" rx="2.2"/>`);
+			if (has("pole")) parts.push(`<ellipse class="julafton-snow" cx="${X}" cy="${TOP + 0.5}" rx="5.5" ry="3.2"/>`);
 		}
 
-		// Twine, wound on to take the leaves: the foot, the pole, the crossbar.
+		// Twine, wound on to take the leaves.
 		const turn = (x, y, dx, dy) => `<line class="julafton-twine" x1="${f(x - dx)}" y1="${f(y + dy)}" x2="${f(x + dx)}" y2="${f(y - dy)}"/>`;
 		for (let y = FOOT - 8; y > TOP + 6; y -= 9) {
-			if (y > 98 ? has("twine-foot") : has("twine-pole")) parts.push(turn(X, y, 3.5, 2.2));
+			if (has("twine")) parts.push(turn(X, y, 3.5, 2.2));
 		}
-		if (has("twine-bar")) {
+		if (has("twine")) {
 			for (let dx = 12; dx < HALF - 3; dx += 10) parts.push(turn(X + dx, BAR, 2.2, 2.5), turn(X - dx, BAR, -2.2, 2.5));
 		}
 

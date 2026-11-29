@@ -148,10 +148,10 @@
 	 * What has been done to the midsommarstång, one step a week.
 	 *
 	 * The pole does for midsommar what the candles do for advent: it says
-	 * where you are without the words. It goes up bare in the January snow,
-	 * and every week — on the Friday, counted back from the eve — one more
+	 * where you are without the words. On 8 January there is only the snow
+	 * where it will stand, and every week — on the Friday, counted back from the eve — one more
 	 * thing has happened to it or around it. The list follows the season as
-	 * much as the work: rigging while it is still winter, the thaw and the
+	 * much as the work: raising and rigging while it is still winter, the thaw and the
 	 * first flowers in the grass, leaves when the birches have them, and the
 	 * flowers of the meadow last.
 	 *
@@ -160,9 +160,9 @@
 	 * the same steps in bigger strides.
 	 */
 	const POLE_STEPS = [
-		"twine-foot", //   twine wound round the foot of the pole
-		"twine-pole", //   … and all the way up
-		"twine-bar", //    … and along the crossbar
+		"pole", //         the pole is raised, and that is all there is
+		"crossbar", //     the crossbar goes on
+		"twine", //        twine wound round them both, to take the leaves
 		"lines", //        two lines rigged from the top to the crossbar's ends
 		"hoop-left", //    a bare hoop hung from the crossbar
 		"hoop-right", //   and its pair

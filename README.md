@@ -4,7 +4,7 @@ A [MagicMirror²](https://magicmirror.builders/) module that counts down to jula
 
 The candles are not decoration. One is lit per advent that has passed, and each burns down from the Sunday it was lit, so the four stand as a staircase that says where in advent you are — readable across a room, without reading the words.
 
-When the new year is a week old the same row starts counting down to midsommar instead, with a midsommarstång where the candles stand: bare in the snow on 8 January, and something new done to it every week until the eve.
+When the new year is a week old the same row starts counting down to midsommar instead, with a midsommarstång where the candles stand: nothing but snow on 8 January, then the pole, then the crossbar, and something new every week until the eve.
 
 There is no API and no network. Julafton is 24 December, first advent is the fourth Sunday before Christmas Day, midsommarafton is the Friday on 19–25 June, and everything else follows by arithmetic.
 
@@ -27,7 +27,7 @@ There is no API and no network. Julafton is 24 December, first advent is the fou
 
 Every state, rendered by `preview.html` at the mirror's own width and typography:
 
-![The row in every state: before first advent, first advent, third advent, after fourth advent, the day before, julafton, julafton that is also fourth advent, the countdown to nyårsafton, nyårsafton, the first week of the year, August, and thirteen from midsommar: the bare pole in the January snow, twine, lines and hoops, the thaw, the first spring flowers, green grass, leaves up the pole, leaves along the crossbar and garlands, the rings, the summer flowers, the last week, midsommarafton and midsommardagen](docs/states.png)
+![The row in every state: before first advent, first advent, third advent, after fourth advent, the day before, julafton, julafton that is also fourth advent, the countdown to nyårsafton, nyårsafton, the first week of the year, August, and fifteen from midsommar: the empty snow in January, the pole, the crossbar, twine, lines and hoops, the thaw, the first spring flowers, green grass, leaves up the pole, leaves along the crossbar and garlands, the rings, the summer flowers, the last week, midsommarafton and midsommardagen](docs/states.png)
 
 And in place on a portrait 1080×1920 mirror, in the bottom bar above the news:
 
@@ -64,7 +64,7 @@ The defaults need no configuration to look right. Everything below is optional.
 | `drips` | `true` | Melted wax that now and then runs down a burning candle: a bead pulls out of the wax cap, runs down in fits and starts, sets, and after a while thins away. Where, when and how far are random. Needs `animate`, and is off with reduced motion. |
 | `wakeUpDays` | `60` | How many days out julafton has to be for the full row to appear, counted inclusively. Before that, see `quietMode`. |
 | `midsommar` | `true` | Count down to midsommar as well, with the midsommarstång. `false` leaves the dim line counting to julafton from 8 January to late October. |
-| `midsommarWakeUpDays` | `null` | How many days before midsommarafton the midsommar row appears. `null` means 8 January, when the week of "Gott nytt år!" is over; `60` would be two months. The pole is bare on the first day and fully dressed on the eve, whatever the length. |
+| `midsommarWakeUpDays` | `null` | How many days before midsommarafton the midsommar row appears. `null` means 8 January, when the week of "Gott nytt år!" is over; `60` would be two months. There is nothing but snow on the first day and a fully dressed pole on the eve, whatever the length. |
 | `quietMode` | `"small"` | What the long stretch of the year looks like. `"small"`: a dim one-line countdown and a small star. `"hidden"`: nothing at all. |
 | `scale` | `1` | Shrinks the whole row — candles, type and star together — for a mirror with no full-height band to spare. `1` is the design size; `0.65` is about two thirds. It scales the row, it does not re-proportion it. |
 | `header` | `""` | Header text above the module. Empty by default — the row says what it is, and a header would only add a line. |
@@ -83,12 +83,14 @@ A lit candle also wears its melted wax: a cap over the top that overhangs the si
 
 ## The midsommarstång
 
-The pole does for midsommar what the candles do for advent. It goes up bare in the snow on 8 January, and every week — on the Friday, counted back from midsommarafton — one more thing has happened to it or around it, so how far off midsommar is can be read off it. The steps follow the season as much as the work:
+The pole does for midsommar what the candles do for advent. On 8 January there is only the snow where it will stand; a week later the pole is raised, then the crossbar goes on, and every week — on the Friday, counted back from midsommarafton — one more thing has happened to it or around it, so how far off midsommar is can be read off it. The steps follow the season as much as the work:
 
 | Week | Roughly | What is new |
 | --- | --- | --- |
-| 0 | 8 January | A bare pole and crossbar, snow on them and on the ground. |
-| 1–3 | January | Twine wound round the foot of the pole, then all the way up, then along the crossbar. |
+| 0 | 8 January | Nothing yet: only the snow where the pole will stand. |
+| 1 | mid January | The pole is raised — just a pole, with snow on its top. |
+| 2 | January | The crossbar goes on. |
+| 3 | late January | Twine wound round them both, to take the leaves. |
 | 4 | early February | Two lines rigged from the top to the ends of the crossbar. |
 | 5–6 | February | A bare hoop hung from the crossbar, then its pair. |
 | 7–8 | around 1 March | The thaw: the snow goes from the pole, then from the ground. |
@@ -103,7 +105,7 @@ The pole does for midsommar what the candles do for advent. It goes up bare in t
 | 23 | the last week | Smörblommor, a posy at the top and a wreath where the pole and the crossbar meet. |
 | 24 | midsommarafton | Blue and yellow ribbons from the rings, and a pennant at the top. |
 
-The list is `POLE_STEPS` in `julafton-core.js`, and a test checks, for every year to 2060, that exactly one new thing happens each week. In a leap year with a late midsommar there are 25 weeks, and the pole stands bare one week longer. A shorter season set with `midsommarWakeUpDays` takes the same steps in bigger strides.
+The list is `POLE_STEPS` in `julafton-core.js`, and a test checks, for every year to 2060, that exactly one new thing happens each week. In a leap year with a late midsommar there are 25 weeks, and the snow lies empty one week longer. A shorter season set with `midsommarWakeUpDays` takes the same steps in bigger strides.
 
 The sun grows too: small in January, full size by midsommar. With `animate` on, the rings swing slightly and its rays turn very slowly.
 
@@ -138,7 +140,7 @@ Runs the date logic through Node's built-in test runner, including a sweep over 
 ```bash
 cd ~/MagicMirror
 chromium --headless --disable-gpu --hide-scrollbars \
-  --window-size=1080,5700 --screenshot=/tmp/julafton.png \
+  --window-size=1080,6200 --screenshot=/tmp/julafton.png \
   modules/MMM-Julafton/preview.html
 ```
 
