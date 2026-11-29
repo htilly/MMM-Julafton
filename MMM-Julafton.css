@@ -19,7 +19,7 @@
 	--jul-gold-bright: #ffd27f;
 	--jul-flame: #fff3d4;
 	--jul-wax: #5f5c55;
-	--jul-molten: #f0a23a;
+	--jul-molten: #f6bb5c;
 	--jul-dim: rgb(255 210 127 / 58%);
 
 	/* The height of the candles, and the measure everything else is cut to.
@@ -134,7 +134,7 @@
 }
 
 /* Melted wax: the cap, the lobes hanging from it, the pool at the foot and
- * the drips that run (drawn and timed in drip()). A deeper gold than the
+ * the drips that run (drawn and timed in drip()). A shade deeper than the
  * candle it sits on, so it reads as a second layer — and every shape in it
  * the same fill, because the goo filter melts them into one. */
 .julafton-molten {

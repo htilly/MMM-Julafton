@@ -55,7 +55,7 @@ The defaults need no configuration to look right. Everything below is optional.
 | `showStar` | `true` | The julstjärna. |
 | `showAdventLine` | `true` | The smaller line under the count ("1:a advent på söndag"). |
 | `animate` | `true` | A slow flicker in the candle glow, each flame on its own clock. Also off automatically when the system asks for reduced motion. |
-| `drips` | `true` | Melted wax that now and then runs down a burning candle: a fat bead pulls out of the wax cap, runs down in fits and starts, sets, and after a while thins away. Where, when and how far are random. Needs `animate`, and is off with reduced motion. |
+| `drips` | `true` | Melted wax that now and then runs down a burning candle: a bead pulls out of the wax cap, runs down in fits and starts, sets, and after a while thins away. Where, when and how far are random. Needs `animate`, and is off with reduced motion. |
 | `wakeUpDays` | `60` | How many days out julafton has to be for the full row to appear, counted inclusively. Before that, see `quietMode`. |
 | `quietMode` | `"small"` | What the long stretch of the year looks like. `"small"`: a dim one-line countdown and a small star. `"hidden"`: nothing at all. |
 | `scale` | `1` | Shrinks the whole row — candles, type and star together — for a mirror with no full-height band to spare. `1` is the design size; `0.65` is about two thirds. It scales the row, it does not re-proportion it. |
@@ -71,7 +71,7 @@ From the Sunday it is lit, a candle loses a seventh of its wax a week — about 
 
 A lit candle is drawn as a warm halo around a small bright flame. On a dark screen behind glass it is the glow that reads as fire, and it survives the loss of fine detail.
 
-A lit candle also wears its melted wax: a cap over the top that overhangs the sides, fat lobes hanging from it, and a little pooled at the foot, all in a deeper gold than the candle (`--jul-molten`). Its shape comes from the candle's number and age, so it holds still through the day and has run a little differently by the next morning. With `drips` on, a new drip now and then pulls out of the cap and runs down.
+A lit candle also wears its melted wax: a cap over the top that overhangs the sides, slim lobes hanging from it, and a little pooled at the foot, all a shade deeper than the candle (`--jul-molten`). Its shape comes from the candle's number and age, so it holds still through the day and has run a little differently by the next morning. With `drips` on, a new drip now and then pulls out of the cap and runs down.
 
 ## Advent
 

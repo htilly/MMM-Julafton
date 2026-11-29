@@ -161,7 +161,7 @@ Module.register("MMM-Julafton", {
 			const goo = `julafton-goo-${this.identifier}-${i}`;
 			defs.push(
 				`<filter id="${goo}" filterUnits="userSpaceOnUse" x="${cx - W / 2 - 8}" y="${(top - 8).toFixed(1)}" width="${W + 16}" height="${(h + 18).toFixed(1)}" color-interpolation-filters="sRGB">` +
-					`<feGaussianBlur in="SourceGraphic" stdDeviation="1.3" result="b"/>` +
+					`<feGaussianBlur in="SourceGraphic" stdDeviation="1" result="b"/>` +
 					`<feColorMatrix in="b" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 16 -6.5"/>` +
 					`</filter>`
 			);
@@ -193,8 +193,8 @@ Module.register("MMM-Julafton", {
 
 	/**
 	 * The wax that has already run: a slightly tilted cap that overhangs the
-	 * candle, fat lobes hanging from it — one off each side, one or two down
-	 * the front — and a small pool at the foot. Its shape is drawn from the
+	 * candle, slim lobes hanging from it — one down each side, sometimes one
+	 * down the front — and a small pool at the foot. Its shape is drawn from the
 	 * candle's own number and age, so it holds still through the day and has
 	 * run a little differently by the next morning.
 	 */
@@ -213,7 +213,7 @@ Module.register("MMM-Julafton", {
 		const out = [];
 
 		out.push(
-			`<path d="M${f(left - 2.5)} ${f(top - 1 - tilt)}L${f(right + 2.5)} ${f(top - 1 + tilt)}L${f(right + 2.5)} ${f(top + 6)}L${f(left - 2.5)} ${f(top + 6)}Z"/>`
+			`<path d="M${f(left - 1.2)} ${f(top - 0.8 - tilt * 0.6)}L${f(right + 1.2)} ${f(top - 0.8 + tilt * 0.6)}L${f(right + 1.2)} ${f(top + 4)}L${f(left - 1.2)} ${f(top + 4)}Z"/>`
 		);
 
 		// A lobe is a round-ended bar; the filter does the melting.
@@ -222,14 +222,13 @@ Module.register("MMM-Julafton", {
 			const l = Math.min(len, longest);
 			out.push(`<rect x="${f(x - w / 2)}" y="${f(top + 1)}" width="${f(w)}" height="${f(l)}" rx="${f(w / 2)}"/>`);
 		};
-		lobe(left + 0.5, 6.5, 9 + rnd() * 16);
-		lobe(right - 0.5, 6.5, 9 + rnd() * 16);
-		lobe(left + width * (0.3 + rnd() * 0.15), 6, 7 + rnd() * 10);
-		if (rnd() < 0.7) lobe(left + width * (0.6 + rnd() * 0.15), 5.5, 6 + rnd() * 22);
+		lobe(left + 1.2, 4.4, 7 + rnd() * 12);
+		lobe(right - 1.2, 4.4, 7 + rnd() * 12);
+		if (rnd() < 0.6) lobe(left + width * (0.35 + rnd() * 0.3), 4, 6 + rnd() * 14);
 
 		// What made it all the way down.
-		out.push(`<ellipse cx="${f(left + 1 + rnd() * 3)}" cy="${base - 1.5}" rx="${f(4 + rnd() * 3)}" ry="2.6"/>`);
-		out.push(`<ellipse cx="${f(right - 1 - rnd() * 3)}" cy="${base - 1.5}" rx="${f(4 + rnd() * 3)}" ry="2.6"/>`);
+		out.push(`<ellipse cx="${f(left + 1 + rnd() * 3)}" cy="${base - 1.2}" rx="${f(3 + rnd() * 2)}" ry="1.9"/>`);
+		out.push(`<ellipse cx="${f(right - 1 - rnd() * 3)}" cy="${base - 1.2}" rx="${f(3 + rnd() * 2)}" ry="1.9"/>`);
 		return out.join("");
 	},
 
@@ -266,7 +265,7 @@ Module.register("MMM-Julafton", {
 	drip(layer) {
 		if (typeof layer.animate !== "function") return;
 		const NS = "http://www.w3.org/2000/svg";
-		const R = 3.3; // the bead's radius
+		const R = 2.5; // the bead's radius
 		const left = Number(layer.dataset.left);
 		const width = Number(layer.dataset.width);
 		const top = Number(layer.dataset.top);
@@ -274,7 +273,7 @@ Module.register("MMM-Julafton", {
 
 		// Anywhere across the candle. Near an edge the bead hangs over the
 		// side, which is where it shows best against the dark.
-		const x = left + Math.random() * width;
+		const x = left + 1 + Math.random() * (width - 2);
 		// Most drips set partway down; a few make it to the holder.
 		const reach = 0.25 + 0.75 * Math.pow(Math.random(), 1.4);
 		// The bead gathers inside the cap and the trail ties it back there,
@@ -288,9 +287,9 @@ Module.register("MMM-Julafton", {
 
 		const trail = document.createElementNS(NS, "rect");
 		trail.setAttribute("class", "julafton-drip-trail");
-		trail.setAttribute("x", (x - 2.2).toFixed(2));
+		trail.setAttribute("x", (x - 1.6).toFixed(2));
 		trail.setAttribute("y", (top + 0.5).toFixed(2));
-		trail.setAttribute("width", "4.4");
+		trail.setAttribute("width", "3.2");
 		trail.setAttribute("height", (lead + run).toFixed(2));
 
 		// A fat round bead leading a thinner trail.
