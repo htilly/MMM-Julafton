@@ -290,7 +290,8 @@ test("the eve and midsommardagen have no number, and then it is over", () => {
 	assert.equal(eve.line, "Idag är det midsommarafton!");
 	assert.equal(eve.adventLine, "Glad midsommar!");
 	assert.equal(eve.pole.dressed, 1);
-	assert.equal(eve.pole.ribbons, true);
+	assert.deepEqual(eve.pole.on, C.POLE_STEPS);
+	assert.ok(eve.pole.on.includes("ribbons"));
 
 	const day = C.computeView("2027-06-26");
 	assert.equal(day.state, "midsommar");
@@ -303,45 +304,48 @@ test("the eve and midsommardagen have no number, and then it is over", () => {
 	assert.equal(after.pole, null);
 });
 
-test("the pole is dressed in order and never undressed", () => {
-	const PARTS = ["leaves", "crossbar", "garland", "wreaths", "flowers"];
+test("the pole's steps are done in order and never undone", () => {
+	assert.equal(new Set(C.POLE_STEPS).size, C.POLE_STEPS.length);
 	const bare = C.poleModel(168, 168);
 	assert.equal(bare.dressed, 0);
-	for (const k of PARTS) assert.equal(bare[k], 0, k);
+	assert.deepEqual(bare.on, []);
 
 	let prev = bare;
 	for (let days = 167; days >= 0; days--) {
 		const p = C.poleModel(days, 168);
-		for (const k of ["dressed", ...PARTS]) assert.ok(p[k] >= prev[k], `${k} at ${days}`);
-		// Each layer waits for the one before it.
-		if (p.crossbar > 0) assert.equal(p.leaves, C.POLE.leaves, `crossbar before leaves at ${days}`);
-		if (p.garland > 0) assert.equal(p.crossbar, C.POLE.crossbar, `garland before crossbar at ${days}`);
-		if (p.wreaths > 0) assert.equal(p.garland, C.POLE.garland, `wreaths before garland at ${days}`);
-		if (p.flowers > 0) assert.equal(p.wreaths, 2, `flowers before wreaths at ${days}`);
-		assert.equal(p.ribbons, days === 0);
+		assert.ok(p.step >= prev.step, `step at ${days}`);
+		assert.deepEqual(p.on, C.POLE_STEPS.slice(0, p.step), `order at ${days}`);
+		// The ribbons are for the day itself.
+		assert.equal(p.on.includes("ribbons"), days === 0, `ribbons at ${days}`);
 		prev = p;
 	}
-	for (const k of PARTS) assert.equal(prev[k], C.POLE[k], k);
+	assert.deepEqual(prev.on, C.POLE_STEPS);
 });
 
-test("something new is on the pole every week, every year", () => {
-	const look = (p) => [p.leaves, p.crossbar, p.garland, p.wreaths, p.flowers, p.ribbons].join("/");
+test("exactly one new thing happens to the pole every week, every year", () => {
 	for (let y = 2024; y <= 2060; y++) {
 		const eve = C.midsommaraftonOf(y);
 		// Walk back from the eve a week at a time to 8 January.
-		let later = look(C.computeView(eve).pole);
-		let weeks = 0;
+		let later = C.computeView(eve).pole.step;
+		assert.equal(later, C.POLE_STEPS.length);
 		for (let d = C.addDays(eve, -7); d >= `${y}-01-08`; d = C.addDays(d, -7)) {
 			const pole = C.computeView(d).pole;
-			assert.notEqual(look(pole), later, `${d}: nothing new the week after`);
+			assert.equal(pole.step, later - 1, `${d}: not one step behind the week after`);
 			// And it holds still within the week.
-			assert.equal(look(C.computeView(C.addDays(d, 6)).pole), look(pole), `${d}: changed midweek`);
-			later = look(pole);
-			weeks++;
+			assert.equal(C.computeView(C.addDays(d, 6)).pole.step, pole.step, `${d}: changed midweek`);
+			later = pole.step;
 		}
-		assert.ok(weeks >= 23, `${y}: ${weeks} weeks`);
-		assert.equal(C.computeView(`${y}-01-08`).pole.dressed, 0, `${y}: not bare on 8 January`);
+		assert.ok(later <= 1, `${y}: ${later} steps already done in the first full week`);
+		assert.equal(C.computeView(`${y}-01-08`).pole.step, 0, `${y}: not bare on 8 January`);
 	}
+});
+
+test("a shorter season takes the same steps in bigger strides", () => {
+	const steps = [];
+	for (let days = 60; days >= 0; days--) steps.push(C.poleModel(days, 60).step);
+	assert.equal(steps[0], 0);
+	assert.equal(steps[60], C.POLE_STEPS.length);
+	for (let i = 1; i < steps.length; i++) assert.ok(steps[i] >= steps[i - 1]);
 });
 
 test("midsommar can be switched off, and never touches the jul states", () => {

@@ -145,44 +145,62 @@
 	}
 
 	/**
-	 * What is on the midsommarstång with `days` to go.
+	 * What has been done to the midsommarstång, one step a week.
 	 *
 	 * The pole does for midsommar what the candles do for advent: it says
-	 * where you are without the words. It stands bare when the countdown
-	 * wakes and is dressed one step a week, counted back from the eve — so
-	 * something new has been put on it every Friday — in the order it is
-	 * done on the green:
+	 * where you are without the words. It goes up bare in the January snow,
+	 * and every week — on the Friday, counted back from the eve — one more
+	 * thing has happened to it or around it. The list follows the season as
+	 * much as the work: rigging while it is still winter, the thaw and the
+	 * first flowers in the grass, leaves when the birches have them, and the
+	 * flowers of the meadow last.
 	 *
-	 *   leaves    birch leaves wound up the pole from the foot
-	 *   crossbar  then out along the crossbar from the middle
-	 *   garland   then down the two lines from the top to the crossbar's ends
-	 *   wreaths   then the two rings, hung one at a time
-	 *   flowers   and flowers last
-	 *   ribbons   only on the day itself
-	 *
-	 * Each is a count of pieces drawn, out of POLE; `dressed` is the whole
-	 * of it, 0 (bare) to 1 (the eve), and `week`/`weeks` say which step this
-	 * is. The stages are cut so that with the default season — 24 weeks from
-	 * 8 January — no week passes without something added.
+	 * With the default season, from 8 January, that is exactly one step a
+	 * week for the last 24 weeks, and the last one on midsommarafton. A shorter season takes
+	 * the same steps in bigger strides.
 	 */
-	const POLE = { leaves: 26, crossbar: 9, garland: 7, wreaths: 2, flowers: 12 };
+	const POLE_STEPS = [
+		"twine-foot", //   twine wound round the foot of the pole
+		"twine-pole", //   … and all the way up
+		"twine-bar", //    … and along the crossbar
+		"lines", //        two lines rigged from the top to the crossbar's ends
+		"hoop-left", //    a bare hoop hung from the crossbar
+		"hoop-right", //   and its pair
+		"thaw", //         the snow is gone from the pole
+		"earth", //        and from the ground
+		"snowdrops", //    snödroppar at the foot
+		"crocus", //       krokus
+		"grass", //        the grass turns green
+		"anemones", //     vitsippor in it
+		"leaves-foot", //  birch leaves wound up the pole from the foot
+		"leaves-mid",
+		"leaves-top",
+		"leaves-bar", //   and out along the crossbar
+		"garlands", //     leaves down the two lines
+		"ring-left", //    the hoops dressed into rings
+		"ring-right",
+		"daisies", //      prästkragar on the pole
+		"cornflowers", //  blåklint on the crossbar and the rings
+		"clover", //       rödklöver on the garlands and the rings
+		"crown", //        smörblommor, a posy at the top, a wreath at the crossing
+		"ribbons" //       the day itself: blue and yellow ribbons, and a pennant
+	];
 
+	/**
+	 * The pole with `days` to go, of a season `wakeUpDays` long:
+	 * { week, weeks, dressed, step, on }. `on` is the steps done so far, in
+	 * order; `step` is how many; `dressed` runs 0 (bare) to 1 (the eve).
+	 */
 	function poleModel(days, wakeUpDays) {
 		const weeks = Math.max(1, Math.ceil(wakeUpDays / 7));
-		const week = clamp01((weeks - Math.ceil(Math.max(0, days) / 7)) / weeks) * weeks;
+		const week = Math.max(0, weeks - Math.ceil(Math.max(0, days) / 7));
 		const dressed = week / weeks;
-		const part = (from, to, pieces) => Math.round(clamp01((dressed - from) / (to - from)) * pieces);
-		return {
-			week,
-			weeks,
-			dressed,
-			leaves: part(0, 0.45, POLE.leaves),
-			crossbar: part(0.45, 0.65, POLE.crossbar),
-			garland: part(0.65, 0.78, POLE.garland),
-			wreaths: dressed >= 0.82 ? 2 : dressed >= 0.78 ? 1 : 0,
-			flowers: part(0.82, 1, POLE.flowers),
-			ribbons: days <= 0
-		};
+		// A season of 24 weeks or more is one step a week, counted back from
+		// the eve — in a leap year with a late midsommar there are 25, and
+		// the pole simply stands bare a week longer. A shorter one is scaled.
+		const all = POLE_STEPS.length;
+		const step = weeks >= all ? Math.max(0, all - (weeks - week)) : Math.round(dressed * all);
+		return { week, weeks, dressed, step, on: POLE_STEPS.slice(0, step) };
 	}
 
 	/**
@@ -383,7 +401,7 @@
 		poleModel,
 		midsommarWakeUp,
 		nyarView,
-		POLE,
+		POLE_STEPS,
 		midsommarLine,
 		ordinal,
 		candleHeight,

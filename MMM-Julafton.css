@@ -186,12 +186,40 @@
 	--jul-sun: #ffd24a;
 }
 
-.julafton-grass {
+.julafton-ground--snow,
+.julafton-snow {
+	fill: #eef3f7;
+}
+
+.julafton-ground--earth {
+	fill: #7d6a52;
+}
+
+.julafton-ground--grass {
 	fill: var(--jul-leaf);
 }
 
 .julafton-wood {
 	fill: var(--jul-wood);
+}
+
+.julafton-twine {
+	stroke: #e3d3ae;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+}
+
+.julafton-line {
+	stroke: var(--jul-wood);
+	stroke-width: 1.6;
+	stroke-linecap: round;
+}
+
+.julafton-stem {
+	fill: none;
+	stroke: var(--jul-leaf);
+	stroke-width: 1.5;
+	stroke-linecap: round;
 }
 
 .julafton-leaf {
@@ -202,45 +230,49 @@
 	fill: var(--jul-leaf-light);
 }
 
-.julafton-line {
-	stroke: var(--jul-wood);
-	stroke-width: 1.4;
-	stroke-linecap: round;
-}
-
-.julafton-ring {
+/* A hoop is bare wood until it is dressed into a ring. */
+.julafton-hoop {
 	fill: none;
-	stroke: var(--jul-leaf);
-	stroke-width: 4;
+	stroke: var(--jul-wood);
+	stroke-width: 2.6;
 }
 
-.julafton-flower--0 {
+.julafton-hoop--dressed {
+	stroke: var(--jul-leaf);
+	stroke-width: 4.5;
+}
+
+.julafton-flower--white {
 	fill: #fff;
 }
 
-.julafton-flower--1 {
+.julafton-flower--blue {
 	fill: #7fa8ff;
 }
 
-.julafton-flower--2 {
+.julafton-flower--pink {
 	fill: #ff8f9c;
 }
 
-.julafton-flower--3 {
+.julafton-flower--yellow {
 	fill: #ffe066;
+}
+
+.julafton-flower--violet {
+	fill: #b79bff;
 }
 
 .julafton-flower-eye {
 	fill: #f2b01e;
 }
 
-.julafton-flower--3 + .julafton-flower-eye {
+.julafton-flower--yellow + .julafton-flower-eye {
 	fill: #fff;
 }
 
 .julafton-ribbon {
 	fill: none;
-	stroke-width: 2.4;
+	stroke-width: 2.6;
 	stroke-linecap: round;
 }
 
@@ -250,6 +282,15 @@
 
 .julafton-ribbon--yellow {
 	stroke: #ffd84a;
+}
+
+.julafton-pennant {
+	fill: #5b8dff;
+}
+
+.julafton-pennant-stripe {
+	stroke: #ffd84a;
+	stroke-width: 1.8;
 }
 
 /* The rings hang, so they swing a little. Slow and small, like the flames. */
@@ -270,6 +311,11 @@
 	50% {
 		transform: rotate(3.5deg);
 	}
+}
+
+/* The sun grows through the season; see renderSun. */
+.julafton-sun svg {
+	width: calc(55% * var(--jul-sun-size, 1));
 }
 
 .julafton-sun-disc {

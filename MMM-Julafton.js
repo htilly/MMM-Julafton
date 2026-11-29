@@ -117,7 +117,7 @@ Module.register("MMM-Julafton", {
 		}
 		row.appendChild(text);
 
-		if (this.config.showStar) row.appendChild(summer ? this.renderSun() : this.renderStar());
+		if (this.config.showStar) row.appendChild(summer ? this.renderSun(view.pole.dressed) : this.renderStar());
 
 		root.appendChild(row);
 		return root;
@@ -367,120 +367,179 @@ Module.register("MMM-Julafton", {
 
 	/* ------------------------------------------------------------ the pole
 	 * The midsommarstång, drawn in the candles' box. It does the candles'
-	 * job: bare when the countdown wakes, then dressed a step a week —
-	 * leaves up the pole, leaves along the crossbar, garlands from the top,
-	 * the two rings, flowers, and ribbons on the day — so how close midsommar is can be read off it.
-	 * What is on the pole on a given day is decided by poleModel in the
-	 * core; this only draws it.
+	 * job: it goes up bare in the January snow and one more thing happens to
+	 * it every week until midsommarafton, so how close midsommar is can be
+	 * read off it. Which steps are done on a given day is decided by
+	 * poleModel in the core (see POLE_STEPS there); this only draws them.
 	 */
 
 	renderPole(pole) {
 		const X = 98; // the pole
 		const FOOT = 148;
-		const TOP = 10;
-		const BAR = 46; // the crossbar's height
-		const HALF = 46; // and how far it reaches each side
-		const RING = 68; // the centre of a ring
+		const TOP = 16;
+		const BAR = 50; // the crossbar's height
+		const HALF = 58; // and how far it reaches each side
+		const RING = BAR + 27; // the centre of a ring
+		const R = 13;
+		const has = (step) => pole.on.includes(step);
 		const f = (n) => n.toFixed(1);
-		const leaf = (x, y, angle, big) =>
-			`<ellipse class="julafton-leaf${big ? " julafton-leaf--light" : ""}" cx="${f(x)}" cy="${f(y)}" rx="6.2" ry="3" transform="rotate(${f(angle)} ${f(x)} ${f(y)})"/>`;
-		const flower = (x, y, k) =>
-			`<circle class="julafton-flower julafton-flower--${k % 4}" cx="${f(x)}" cy="${f(y)}" r="3.4"/>` +
-			`<circle class="julafton-flower-eye" cx="${f(x)}" cy="${f(y)}" r="1.3"/>`;
+		const leaf = (x, y, angle, light) =>
+			`<ellipse class="julafton-leaf${light ? " julafton-leaf--light" : ""}" cx="${f(x)}" cy="${f(y)}" rx="7" ry="3.3" transform="rotate(${f(angle)} ${f(x)} ${f(y)})"/>`;
+		const flower = (x, y, kind, r = 3.6) =>
+			`<circle class="julafton-flower julafton-flower--${kind}" cx="${f(x)}" cy="${f(y)}" r="${r}"/>` +
+			`<circle class="julafton-flower-eye" cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.38)}"/>`;
 
 		this.stopDrips();
 		this.candleBox = null;
 		const box = this.el("div", "julafton-candles julafton-pole");
 		const parts = [];
 
-		parts.push(`<rect class="julafton-grass" x="48" y="${FOOT}" width="100" height="8" rx="4"/>`);
-		parts.push(`<rect class="julafton-wood" x="${X - 2.5}" y="${TOP}" width="5" height="${FOOT - TOP}" rx="2.5"/>`);
-		parts.push(`<rect class="julafton-wood" x="${X - HALF}" y="${BAR - 2}" width="${HALF * 2}" height="4" rx="2"/>`);
+		// The ground: snow, then bare earth, then grass.
+		const ground = has("grass") ? "grass" : has("earth") ? "earth" : "snow";
+		if (ground === "snow") {
+			parts.push(`<ellipse class="julafton-snow" cx="62" cy="${FOOT + 1}" rx="20" ry="5"/>`);
+			parts.push(`<ellipse class="julafton-snow" cx="138" cy="${FOOT + 1}" rx="16" ry="4"/>`);
+		}
+		parts.push(`<rect class="julafton-ground julafton-ground--${ground}" x="30" y="${FOOT}" width="136" height="8" rx="4"/>`);
 
-		// Leaves wound up the pole, from the foot.
-		const UP = JulaftonCore.POLE.leaves;
-		for (let i = 0; i < pole.leaves; i++) {
+		// What comes up at the foot, in the order it does.
+		if (has("snowdrops")) {
+			[64, 71, 78].forEach((x, k) => {
+				const h = 8 + (k % 2) * 2;
+				parts.push(`<path class="julafton-stem" d="M${x} ${FOOT}q0 ${-h} 3 ${-h - 1}"/>`);
+				parts.push(`<ellipse class="julafton-flower--white" cx="${x + 3.4}" cy="${FOOT - h + 1.2}" rx="2" ry="3"/>`);
+			});
+		}
+		if (has("crocus")) {
+			[120, 127, 134].forEach((x, k) => {
+				parts.push(`<ellipse class="julafton-flower--${k === 1 ? "yellow" : "violet"}" cx="${x}" cy="${FOOT - 3.5}" rx="2.4" ry="4.4"/>`);
+			});
+		}
+		if (has("anemones")) {
+			[
+				[44, 0],
+				[90, 1],
+				[108, 0],
+				[152, 1]
+			].forEach(([x, up]) => parts.push(flower(x, FOOT - 1 - up, "white", 2.8)));
+		}
+
+		// The wood.
+		parts.push(`<rect class="julafton-wood" x="${X - 3.5}" y="${TOP}" width="7" height="${FOOT - TOP}" rx="3"/>`);
+		parts.push(`<rect class="julafton-wood" x="${X - HALF}" y="${BAR - 2.5}" width="${HALF * 2}" height="5" rx="2.5"/>`);
+		if (!has("thaw")) {
+			parts.push(`<rect class="julafton-snow" x="${X - HALF + 1}" y="${BAR - 6}" width="${HALF * 2 - 2}" height="4.5" rx="2.2"/>`);
+			parts.push(`<ellipse class="julafton-snow" cx="${X}" cy="${TOP + 0.5}" rx="5.5" ry="3.2"/>`);
+		}
+
+		// Twine, wound on to take the leaves: the foot, the pole, the crossbar.
+		const turn = (x, y, dx, dy) => `<line class="julafton-twine" x1="${f(x - dx)}" y1="${f(y + dy)}" x2="${f(x + dx)}" y2="${f(y - dy)}"/>`;
+		for (let y = FOOT - 8; y > TOP + 6; y -= 9) {
+			if (y > 98 ? has("twine-foot") : has("twine-pole")) parts.push(turn(X, y, 3.5, 2.2));
+		}
+		if (has("twine-bar")) {
+			for (let dx = 12; dx < HALF - 3; dx += 10) parts.push(turn(X + dx, BAR, 2.2, 2.5), turn(X - dx, BAR, -2.2, 2.5));
+		}
+
+		// Two lines, from the top of the pole to the ends of the crossbar.
+		const lineY = TOP + 4;
+		const lineX = HALF - 2;
+		if (has("lines")) {
+			[-1, 1].forEach((side) => parts.push(`<line class="julafton-line" x1="${X}" y1="${lineY}" x2="${X + side * lineX}" y2="${BAR}"/>`));
+		}
+
+		// Birch leaves wound up the pole, in three goes.
+		const UP = 27;
+		const up = has("leaves-top") ? UP : has("leaves-mid") ? 18 : has("leaves-foot") ? 9 : 0;
+		for (let i = 0; i < up; i++) {
 			const y = FOOT - 5 - (i * (FOOT - TOP - 8)) / (UP - 1);
 			const side = i % 2 === 0 ? 1 : -1;
-			parts.push(leaf(X + side * 3.4, y, side * -38, i % 3 === 0));
+			parts.push(leaf(X + side * 4.2, y, side * -38, i % 3 === 0));
 		}
 
-		// Then out along the crossbar, from the middle.
-		const OUT = JulaftonCore.POLE.crossbar;
-		for (let i = 0; i < pole.crossbar; i++) {
-			const dx = 7 + (i * (HALF - 9)) / (OUT - 1);
-			const tip = i % 2 === 0 ? -1 : 1;
-			parts.push(leaf(X + dx, BAR + tip * 1.6, tip * 28, i % 3 === 1));
-			parts.push(leaf(X - dx, BAR + tip * 1.6, tip * -28, i % 3 === 1));
+		// Out along the crossbar.
+		if (has("leaves-bar")) {
+			const OUT = 10;
+			for (let i = 0; i < OUT; i++) {
+				const dx = 8 + (i * (HALF - 11)) / (OUT - 1);
+				const tip = i % 2 === 0 ? -1 : 1;
+				parts.push(leaf(X + dx, BAR + tip * 1.8, tip * 28, i % 3 === 1));
+				parts.push(leaf(X - dx, BAR + tip * 1.8, tip * -28, i % 3 === 1));
+			}
 		}
 
-		// Then two garlands, from the top of the pole down to the ends of
-		// the crossbar: the lines go up first and the leaves follow them down.
-		if (pole.garland > 0) {
-			const DOWN = JulaftonCore.POLE.garland;
-			const x1 = HALF - 1;
-			const y0 = TOP + 5;
+		// And down the two lines.
+		const along = (side, t) => [X + side * lineX * t, lineY + (BAR - lineY) * t];
+		if (has("garlands")) {
+			const DOWN = 7;
 			[-1, 1].forEach((side) => {
-				parts.push(`<line class="julafton-line" x1="${X}" y1="${y0}" x2="${X + side * x1}" y2="${BAR}"/>`);
-				for (let i = 0; i < pole.garland; i++) {
-					const t = (i + 1) / (DOWN + 1);
-					parts.push(leaf(X + side * x1 * t, y0 + (BAR - y0) * t, side * 38 + (i % 2 === 0 ? 55 : -55) * side, i % 2 === 1));
+				for (let i = 0; i < DOWN; i++) {
+					const [x, y] = along(side, (i + 1) / (DOWN + 1));
+					parts.push(leaf(x, y, side * 30 + (i % 2 === 0 ? 50 : -50) * side, i % 2 === 1));
 				}
 			});
 		}
 
-		// The rings, hung from the ends of the crossbar: left first.
-		const ringFlowers = Math.round((pole.flowers / JulaftonCore.POLE.flowers) * 3);
-		[-1, 1].slice(0, pole.wreaths).forEach((side, n) => {
-			const cx = X + side * (HALF - 8);
+		// The hoops: hung bare first, dressed into rings later, flowers last.
+		[
+			[-1, "left"],
+			[1, "right"]
+		].forEach(([side, name], n) => {
+			if (!has(`hoop-${name}`)) return;
+			const cx = X + side * (HALF - 11);
+			const dressed = has(`ring-${name}`);
 			const ring = [];
-			ring.push(`<rect class="julafton-wood" x="${f(cx - 0.8)}" y="${BAR}" width="1.6" height="${RING - 12 - BAR}"/>`);
-			ring.push(`<circle class="julafton-ring" cx="${f(cx)}" cy="${RING}" r="11"/>`);
-			for (let i = 0; i < 10; i++) {
-				const a = (Math.PI * 2 * i) / 10;
-				ring.push(leaf(cx + 11 * Math.cos(a), RING + 11 * Math.sin(a), (a * 180) / Math.PI + 70, i % 2 === 0));
+			ring.push(`<line class="julafton-line" x1="${cx}" y1="${BAR}" x2="${cx}" y2="${RING - R}"/>`);
+			ring.push(`<circle class="julafton-hoop${dressed ? " julafton-hoop--dressed" : ""}" cx="${cx}" cy="${RING}" r="${R}"/>`);
+			if (dressed) {
+				for (let i = 0; i < 11; i++) {
+					const a = (Math.PI * 2 * i) / 11;
+					ring.push(leaf(cx + R * Math.cos(a), RING + R * Math.sin(a), (a * 180) / Math.PI + 70, i % 2 === 0));
+				}
 			}
-			for (let i = 0; i < ringFlowers; i++) {
-				const a = Math.PI * (0.5 + (i - 1) * 0.42);
-				ring.push(flower(cx + 11 * Math.cos(a), RING + 11 * Math.sin(a), i + n));
+			if (has("ribbons")) {
+				ring.push(`<path class="julafton-ribbon julafton-ribbon--blue" d="M${cx - 2.5} ${RING + R}q-5 10 -1 19"/>`);
+				ring.push(`<path class="julafton-ribbon julafton-ribbon--yellow" d="M${cx + 2.5} ${RING + R}q5 10 1 19"/>`);
 			}
-			if (pole.ribbons) {
-				ring.push(`<path class="julafton-ribbon julafton-ribbon--blue" d="M${f(cx - 2)} ${RING + 11}q-4 9 -1 17"/>`);
-				ring.push(`<path class="julafton-ribbon julafton-ribbon--yellow" d="M${f(cx + 2)} ${RING + 11}q4 9 1 17"/>`);
-			}
-			// Each ring swings from the point it hangs by, on its own clock.
-			parts.push(
-				`<g class="julafton-swing" style="animation-delay:${(n * -2.3).toFixed(1)}s;transform-origin:${f(cx)}px ${BAR}px">${ring.join("")}</g>`
-			);
+			if (has("cornflowers")) ring.push(flower(cx, RING + R, "blue"));
+			if (has("clover")) ring.push(flower(cx - R * 0.87, RING + R * 0.5, "pink"), flower(cx + R * 0.87, RING + R * 0.5, "pink"));
+			if (has("crown")) ring.push(flower(cx - R * 0.87, RING - R * 0.5, "yellow"), flower(cx + R * 0.87, RING - R * 0.5, "yellow"));
+			// Each one swings from the point it hangs by, on its own clock.
+			parts.push(`<g class="julafton-swing" style="animation-delay:${(n * -2.3).toFixed(1)}s;transform-origin:${cx}px ${BAR}px">${ring.join("")}</g>`);
 		});
 
-		// Flowers last: up the pole, along the bar, and a posy at the top.
-		const spots = [
-			[X, TOP + 2],
-			[X - 30, BAR],
-			[X + 30, BAR],
-			[X, BAR],
-			[X + 2, 84],
-			[X - 2, 112],
-			[X - 16, BAR - 1],
-			[X + 16, BAR + 1],
-			[X + 2, 134],
-			[X - 2, 62],
-			[X - 5, TOP + 6],
-			[X + 5, TOP + 6]
-		];
-		spots.slice(0, pole.flowers).forEach(([x, y], k) => parts.push(flower(x, y, k)));
+		// The flowers of the meadow, one kind a week.
+		if (has("daisies")) [132, 110, 88, 68].forEach((y, k) => parts.push(flower(X + (k % 2 ? 2 : -2), y, "white")));
+		if (has("cornflowers")) [-40, -20, 20, 40].forEach((dx) => parts.push(flower(X + dx, BAR, "blue")));
+		if (has("clover")) {
+			[-1, 1].forEach((side) => [0.35, 0.7].forEach((t) => parts.push(flower(...along(side, t), "pink"))));
+		}
+		if (has("crown")) {
+			// A wreath where the pole and the crossbar meet, and a posy on top.
+			for (let i = 0; i < 6; i++) {
+				const a = (Math.PI * 2 * i) / 6 + Math.PI / 6;
+				parts.push(flower(X + 8 * Math.cos(a), BAR + 8 * Math.sin(a), ["yellow", "white", "pink"][i % 3], 3.2));
+			}
+			parts.push(flower(X - 5, TOP + 5, "white"), flower(X + 5, TOP + 5, "pink"), flower(X, TOP, "yellow", 4));
+		}
+		if (has("ribbons")) {
+			parts.push(
+				`<line class="julafton-line" x1="${X}" y1="${TOP - 2}" x2="${X}" y2="${TOP - 14}"/>` +
+					`<path class="julafton-pennant" d="M${X} ${TOP - 14}l20 3.5l-20 3.5z"/>` +
+					`<line class="julafton-pennant-stripe" x1="${X + 0.5}" y1="${TOP - 10.5}" x2="${X + 17}" y2="${TOP - 10.5}"/>`
+			);
+		}
 
 		box.innerHTML = `<svg viewBox="0 0 196 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">${parts.join("")}</svg>`;
 		return box;
 	},
 
 	/* ------------------------------------------------------------- the sun
-	 * Midsommar's ornament, where the julstjärna is in December: the sun that
-	 * hardly sets. Fixed, like the star — the pole does the talking.
+	 * Midsommar's ornament, where the julstjärna is in December: the sun, small
+	 * and pale-rayed in January and at its full size by midsommar.
 	 */
 
-	renderSun() {
+	renderSun(dressed) {
 		const C = 80;
 		const rays = [];
 		for (let i = 0; i < 12; i++) {
@@ -494,6 +553,8 @@ Module.register("MMM-Julafton", {
 		const glow = `julafton-sunglow-${this.identifier}`;
 
 		const box = this.el("div", "julafton-star julafton-sun");
+		// A low winter sun in January, a full one by midsommar.
+		box.style.setProperty("--jul-sun-size", (0.62 + 0.38 * dressed).toFixed(3));
 		box.innerHTML =
 			`<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
 			`<defs><radialGradient id="${glow}">` +
