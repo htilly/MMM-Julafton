@@ -1,12 +1,12 @@
 {
   "name": "mmm-julafton",
   "version": "1.0.0",
-  "description": "MagicMirror² module: advent candles, a countdown to julafton and a julstjärna, in one wide row",
+  "description": "MagicMirror² module: advent candles, a countdown to julafton and a julstjärna, in one wide row — and a midsommarstång in June",
   "main": "MMM-Julafton.js",
   "scripts": {
     "test": "node --test test/*.test.js"
   },
-  "keywords": ["MagicMirror", "julafton", "advent", "christmas", "Sweden"],
+  "keywords": ["MagicMirror", "julafton", "advent", "christmas", "midsommar", "Sweden"],
   "license": "UNLICENSED",
   "private": true,
   "engines": {

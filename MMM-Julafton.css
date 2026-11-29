@@ -169,6 +169,261 @@
 	filter: drop-shadow(0 0 0.25rem rgb(232 163 61 / 35%));
 }
 
+/* --- new year -----------------------------------------------------------
+ * 25–31 December. A clock in the candles' box that is always a little
+ * before midnight, and on nyårsafton fireworks where the star hangs. The
+ * clock keeps the two golds: brass for the face, the bright one for the
+ * hands and for the stretch of the rim that is still to go.
+ */
+
+.julafton-clock-rim {
+	fill: none;
+	stroke: var(--jul-gold);
+	stroke-width: 5;
+	opacity: 0.55;
+}
+
+.julafton-clock-left {
+	fill: none;
+	stroke: var(--jul-gold-bright);
+	stroke-width: 5;
+	stroke-linecap: round;
+}
+
+.julafton-clock-mark {
+	stroke: var(--jul-gold);
+	stroke-width: 3;
+	stroke-linecap: round;
+}
+
+.julafton-clock-mark--twelve {
+	stroke: var(--jul-flame);
+	stroke-width: 4.5;
+}
+
+.julafton-clock-hand {
+	stroke: var(--jul-gold-bright);
+	stroke-width: 5;
+	stroke-linecap: round;
+}
+
+.julafton-clock-hand--hour {
+	stroke-width: 7;
+}
+
+.julafton-clock-hub {
+	fill: var(--jul-flame);
+}
+
+.julafton-fireworks svg {
+	width: 100%;
+}
+
+.julafton-burst,
+.julafton-rocket {
+	stroke-width: 2.6;
+	stroke-linecap: round;
+}
+
+.julafton-burst--0 {
+	stroke: var(--jul-gold-bright);
+	fill: var(--jul-gold-bright);
+}
+
+.julafton-burst--1 {
+	stroke: #ff7b7b;
+	fill: #ff7b7b;
+}
+
+.julafton-burst--2 {
+	stroke: #8fc0ff;
+	fill: #8fc0ff;
+}
+
+.julafton-burst--3 {
+	stroke: #a5ec9a;
+	fill: #a5ec9a;
+}
+
+.julafton-burst--4 {
+	stroke: var(--jul-flame);
+	fill: var(--jul-flame);
+}
+
+/* --- midsommar ----------------------------------------------------------
+ * The same row in June: a midsommarstång where the candles stand and a sun
+ * where the star hangs. Summer gets its own colours — leaf greens, a pale
+ * green-white for the type — so it never reads as jul in June. As with the
+ * candles, nothing depends on hue alone: a bare pole is a dull wood grey,
+ * and each layer of dressing adds shape and brightness as well as colour.
+ */
+
+.julafton--summer {
+	--jul-gold-bright: #eaf6c4;
+	--jul-dim: rgb(234 246 196 / 62%);
+	--jul-leaf: #58a83e;
+	--jul-leaf-light: #8fd45e;
+	--jul-wood: #8a8172;
+	--jul-sun: #ffd24a;
+}
+
+.julafton-ground--snow,
+.julafton-snow {
+	fill: #eef3f7;
+}
+
+.julafton-ground--earth {
+	fill: #7d6a52;
+}
+
+.julafton-ground--grass {
+	fill: var(--jul-leaf);
+}
+
+.julafton-wood {
+	fill: var(--jul-wood);
+}
+
+.julafton-twine {
+	stroke: #e3d3ae;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+}
+
+.julafton-line {
+	stroke: var(--jul-wood);
+	stroke-width: 1.6;
+	stroke-linecap: round;
+}
+
+.julafton-stem {
+	fill: none;
+	stroke: var(--jul-leaf);
+	stroke-width: 1.5;
+	stroke-linecap: round;
+}
+
+.julafton-leaf {
+	fill: var(--jul-leaf);
+}
+
+.julafton-leaf--light {
+	fill: var(--jul-leaf-light);
+}
+
+/* A hoop is bare wood until it is dressed into a ring. */
+.julafton-hoop {
+	fill: none;
+	stroke: var(--jul-wood);
+	stroke-width: 2.6;
+}
+
+.julafton-hoop--dressed {
+	stroke: var(--jul-leaf);
+	stroke-width: 4.5;
+}
+
+.julafton-flower--white {
+	fill: #fff;
+}
+
+.julafton-flower--blue {
+	fill: #7fa8ff;
+}
+
+.julafton-flower--pink {
+	fill: #ff8f9c;
+}
+
+.julafton-flower--yellow {
+	fill: #ffe066;
+}
+
+.julafton-flower--violet {
+	fill: #b79bff;
+}
+
+.julafton-flower-eye {
+	fill: #f2b01e;
+}
+
+.julafton-flower--yellow + .julafton-flower-eye {
+	fill: #fff;
+}
+
+.julafton-ribbon {
+	fill: none;
+	stroke-width: 2.6;
+	stroke-linecap: round;
+}
+
+.julafton-ribbon--blue {
+	stroke: #5b8dff;
+}
+
+.julafton-ribbon--yellow {
+	stroke: #ffd84a;
+}
+
+.julafton-pennant {
+	fill: #5b8dff;
+}
+
+.julafton-pennant-stripe {
+	stroke: #ffd84a;
+	stroke-width: 1.8;
+}
+
+/* The rings hang, so they swing a little. Slow and small, like the flames. */
+.julafton-swing {
+	transform-box: view-box;
+}
+
+.julafton--animate .julafton-swing {
+	animation: julafton-swing 6.5s ease-in-out infinite;
+}
+
+@keyframes julafton-swing {
+	0%,
+	100% {
+		transform: rotate(-3.5deg);
+	}
+
+	50% {
+		transform: rotate(3.5deg);
+	}
+}
+
+/* The sun grows through the season; see renderSun. */
+.julafton-sun svg {
+	width: calc(55% * var(--jul-sun-size, 1));
+}
+
+.julafton-sun-disc {
+	fill: var(--jul-sun);
+}
+
+.julafton-sun-ray {
+	stroke: var(--jul-sun);
+	stroke-width: 7;
+	stroke-linecap: round;
+}
+
+.julafton-sun-rays {
+	transform-box: view-box;
+	transform-origin: 80px 80px;
+}
+
+.julafton--animate .julafton-sun-rays {
+	animation: julafton-turn 120s linear infinite;
+}
+
+@keyframes julafton-turn {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
 /* --- the quiet months --------------------------------------------------
  * January to late October. One dim line and a small star: the module holds
  * its place without asking for attention, and grows into the full row by
@@ -209,7 +464,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.julafton--animate .julafton-flame {
+	.julafton--animate .julafton-flame,
+	.julafton--animate .julafton-swing,
+	.julafton--animate .julafton-sun-rays {
 		animation: none;
 	}
 }
